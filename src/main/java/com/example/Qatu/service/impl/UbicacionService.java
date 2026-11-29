@@ -72,7 +72,8 @@ public class UbicacionService extends GenericService<Ubicacion, Integer>
                 Ubicacion guardada = repo.save(nueva);
 
                 // 4. Calcular congestión
-                int vendedoresDespues = repo.contarEnRadio100m(dto.getLat(), dto.getLng());
+                int vendedoresDespues = repo.contarEnRadio(
+                                dto.getLat(), dto.getLng(), umbralConfig.getRadioMetros());
 
                 // 5. Emitir por WebSocket sin revelar la posición de vendedores ocultos.
                 // El evento de congestión también lleva las coordenadas exactas.
@@ -162,7 +163,9 @@ public class UbicacionService extends GenericService<Ubicacion, Integer>
 
                                 // Zona REASIGNACION → verificar capacidad
                                 if ("REASIGNACION".equals(zona.getTipoZona())) {
-                                        if (zona.getVendedoresActuales() >= zona.getCapacidadMaxima()) {
+                                        // El conteo incluye al propio vendedor: con 5 cupos,
+                                        // se avisa a partir del sexto
+                                        if (zona.getVendedoresActuales() > zona.getCapacidadMaxima()) {
                                                 log.info("Vendedor {} en zona REASIGNACION llena ({}/{})",
                                                                 vendedorId,
                                                                 zona.getVendedoresActuales(),

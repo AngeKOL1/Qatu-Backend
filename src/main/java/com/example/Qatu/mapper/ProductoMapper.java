@@ -6,6 +6,7 @@ import org.mapstruct.Mapping;
 import com.example.Qatu.dto.ProductoRegisterDTO;
 import com.example.Qatu.dto.ProductoResponseDTO;
 import com.example.Qatu.models.Producto;
+import com.example.Qatu.repository.projection.ProductoProjection;
 
 @Mapper(componentModel = "spring")
 public interface ProductoMapper {
@@ -20,4 +21,6 @@ public interface ProductoMapper {
     @Mapping(target = "vendedorId",    source = "vendedor.id")
     @Mapping(target = "nombreVendedor",source = "vendedor.nombre")
     ProductoResponseDTO toResponseDTO(Producto producto);
+
+    ProductoResponseDTO desdeProyeccion(ProductoProjection proyeccion);
 }

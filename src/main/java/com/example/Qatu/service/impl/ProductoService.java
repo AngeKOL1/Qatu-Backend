@@ -1,7 +1,6 @@
 package com.example.Qatu.service.impl;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,6 +15,7 @@ import com.example.Qatu.models.Vendedor;
 import com.example.Qatu.models.enums.EstadoVendedor;
 import com.example.Qatu.repository.ProductoRepo;
 import com.example.Qatu.repository.VendedorRepo;
+import com.example.Qatu.repository.projection.ProductoProjection;
 import com.example.Qatu.service.IProductoService;
 import com.example.Qatu.util.PaginacionUtils;
 
@@ -35,16 +35,17 @@ public class ProductoService extends GenericService<Producto, Integer> implement
 
     @Override
     public PaginaResponseDTO<ProductoResponseDTO> listarProductosActivos(
-            Integer vendedorId, int pagina, int tamanio) {
+            Integer vendedorId, boolean accesoCompleto, int pagina, int tamanio) {
 
-        Pageable pageable = PaginacionUtils.crearPageable(pagina, tamanio,
-                Sort.by("fechaCreacion").descending());
+        Pageable pageable = PaginacionUtils.crearPageable(pagina, tamanio);
 
-        Page<Producto> page = repo
-                .findByVendedorIdAndActivoTrue(vendedorId, pageable);
+        // Los demás solo ven el catálogo si el vendedor está activo
+        Page<ProductoProjection> page = accesoCompleto
+                ? repo.findCatalogo(vendedorId, pageable)
+                : repo.findCatalogoPublico(vendedorId, pageable);
 
         return PaginacionUtils.construir(
-                page.map(mapper::toResponseDTO));
+                page.map(mapper::desdeProyeccion));
     }
 
     @Override

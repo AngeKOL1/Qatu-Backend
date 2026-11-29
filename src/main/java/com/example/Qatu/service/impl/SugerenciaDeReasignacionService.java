@@ -5,7 +5,6 @@ import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import com.example.Qatu.dto.PaginaResponseDTO;
@@ -22,6 +21,7 @@ import com.example.Qatu.repository.SugerenciaReasignacionRepo;
 import com.example.Qatu.repository.UbicacionRepo;
 import com.example.Qatu.repository.VendedorRepo;
 import com.example.Qatu.repository.ZonaRepo;
+import com.example.Qatu.repository.projection.SugerenciaProjection;
 import com.example.Qatu.service.ISugerenciaReasignacionService;
 import com.example.Qatu.util.GeoUtils;
 import com.example.Qatu.util.PaginacionUtils;
@@ -198,24 +198,20 @@ public class SugerenciaDeReasignacionService extends GenericService<SugerenciaRe
         public PaginaResponseDTO<SugerenciaResponseDTO> listarPorVendedor(
                         Integer vendedorId, int pagina, int tamanio) {
 
-                Pageable pageable = PaginacionUtils.crearPageable(pagina, tamanio,
-                                Sort.by("fechaEnvio").descending());
+                Pageable pageable = PaginacionUtils.crearPageable(pagina, tamanio);
 
-                Page<SugerenciaReasignacion> page = repo
+                Page<SugerenciaProjection> page = repo
                                 .findByVendedorIdOrderByFechaEnvioDesc(vendedorId, pageable);
 
                 return PaginacionUtils.construir(
-                                page.map(mapper::toResponseDTO));
+                                page.map(mapper::desdeProyeccion));
         }
 
         // ── Helper — verifica cooldown ────────────────────────────────────────────
         private boolean estaDentroDeCooldown(Integer vendedorId) {
-                return repo
-                                .findTopByVendedorIdAndEstadoOrderByFechaEnvioDesc(
-                                                vendedorId, EstadoSugerencia.ENVIADA)
-                                .map(s -> s.getFechaEnvio()
-                                                .isAfter(LocalDateTime.now().minusMinutes(COOLDOWN_MINUTOS)))
-                                .orElse(false);
+                // Cuenta también las ya respondidas: aceptar o ignorar no reinicia la espera
+                return repo.existsByVendedorIdAndFechaEnvioAfter(
+                                vendedorId, LocalDateTime.now().minusMinutes(COOLDOWN_MINUTOS));
         }
 
 }

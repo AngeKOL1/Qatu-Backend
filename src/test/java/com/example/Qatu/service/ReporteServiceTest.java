@@ -30,6 +30,7 @@ import com.example.Qatu.models.Vendedor;
 import com.example.Qatu.models.enums.EstadoVendedor;
 import com.example.Qatu.repository.ReporteRepo;
 import com.example.Qatu.repository.VendedorRepo;
+import com.example.Qatu.repository.projection.ReporteProjection;
 import com.example.Qatu.service.impl.ReporteService;
 
 
@@ -168,22 +169,23 @@ class ReporteServiceTest {
     @Test
     @DisplayName("Lista los reportes del vendedor correctamente")
     void listarMisReportes_exitoso() {
-        Page<Reporte> page = new PageImpl<>(List.of(reporte));
-        when(repo.findByVendedorId(eq(1), any(Pageable.class))).thenReturn(page);
-        when(reporteMapper.toResponseDTO(reporte)).thenReturn(responseDTO);
+        ReporteProjection fila = mock(ReporteProjection.class);
+        Page<ReporteProjection> page = new PageImpl<>(List.of(fila));
+        when(repo.findListadoByVendedorId(eq(1), any(Pageable.class))).thenReturn(page);
+        when(reporteMapper.desdeProyeccion(fila)).thenReturn(responseDTO);
 
         PaginaResponseDTO<ReporteResponseDTO> resultado = reporteService.listarMisReportes(1, 0, 10);
 
         assertEquals(1, resultado.getContenido().size());
         assertEquals("No puedo subir fotos", resultado.getContenido().get(0).getAsunto());
-        verify(repo, times(1)).findByVendedorId(eq(1), any(Pageable.class));
+        verify(repo, times(1)).findListadoByVendedorId(eq(1), any(Pageable.class));
     }
 
     @Test
     @DisplayName("Devuelve lista vacía si el vendedor no tiene reportes")
     void listarMisReportes_listaVacia() {
-        Page<Reporte> page = new PageImpl<>(List.of());
-        when(repo.findByVendedorId(eq(1), any(Pageable.class))).thenReturn(page);
+        Page<ReporteProjection> page = new PageImpl<>(List.of());
+        when(repo.findListadoByVendedorId(eq(1), any(Pageable.class))).thenReturn(page);
 
         PaginaResponseDTO<ReporteResponseDTO> resultado = reporteService.listarMisReportes(1, 0, 10);
 
@@ -193,20 +195,17 @@ class ReporteServiceTest {
     @Test
     @DisplayName("Lista múltiples reportes del vendedor en orden correcto")
     void listarMisReportes_multiplesReportes() {
-        Reporte reporte2 = new Reporte();
-        reporte2.setId(2);
-        reporte2.setAsunto("Error en el login");
-        reporte2.setEstado("ABIERTO");
-        reporte2.setVendedor(vendedor);
+        ReporteProjection fila = mock(ReporteProjection.class);
+        ReporteProjection fila2 = mock(ReporteProjection.class);
 
         ReporteResponseDTO responseDTO2 = new ReporteResponseDTO();
         responseDTO2.setId(2);
         responseDTO2.setAsunto("Error en el login");
 
-        Page<Reporte> page = new PageImpl<>(List.of(reporte, reporte2));
-        when(repo.findByVendedorId(eq(1), any(Pageable.class))).thenReturn(page);
-        when(reporteMapper.toResponseDTO(reporte)).thenReturn(responseDTO);
-        when(reporteMapper.toResponseDTO(reporte2)).thenReturn(responseDTO2);
+        Page<ReporteProjection> page = new PageImpl<>(List.of(fila, fila2));
+        when(repo.findListadoByVendedorId(eq(1), any(Pageable.class))).thenReturn(page);
+        when(reporteMapper.desdeProyeccion(fila)).thenReturn(responseDTO);
+        when(reporteMapper.desdeProyeccion(fila2)).thenReturn(responseDTO2);
 
         PaginaResponseDTO<ReporteResponseDTO> resultado = reporteService.listarMisReportes(1, 0, 10);
 

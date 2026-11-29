@@ -1,5 +1,7 @@
 package com.example.Qatu.security;
 
+import io.jsonwebtoken.JwtException;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -7,7 +9,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -28,13 +29,14 @@ public class JwtRequestFilter extends OncePerRequestFilter {
                                     FilterChain filterChain) throws ServletException, IOException {
 
         final String header = request.getHeader("Authorization");
-        String correo = null;
+        CustomUserDetails usuario = null;
         String jwtToken = null;
 
         if (header != null && header.startsWith("Bearer ")) {
             jwtToken = header.substring(7);
             try {
-                correo = jwtTokenUtil.getUsernameFromToken(jwtToken);
+                String correo = jwtTokenUtil.getUsernameFromToken(jwtToken);
+                String rol = jwtTokenUtil.getRolFromToken(jwtToken);
 
                 // 👇 Guardar el idUsuario directamente en la request
                 Integer idUsuario = jwtTokenUtil.getIdUsuarioFromToken(jwtToken);
@@ -42,22 +44,25 @@ public class JwtRequestFilter extends OncePerRequestFilter {
                     request.setAttribute("authenticatedUserId", idUsuario);
                 }
 
-            } catch (Exception e) {
+                // El email, el rol y el id deben ser de la misma cuenta
+                usuario = jwtUserDetailsService
+                        .buscarCuentaDelToken(correo, rol, idUsuario)
+                        .orElse(null);
+
+            } catch (JwtException | IllegalArgumentException e) {
                 request.setAttribute("jwtError", e.getMessage());
             }
         }
 
-        if (correo != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails userDetails = jwtUserDetailsService.loadUserByUsername(correo);
+        if (usuario != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+            boolean tokenValido = jwtTokenUtil.validateToken(jwtToken, usuario);
 
-            boolean tokenValido = jwtTokenUtil.validateToken(jwtToken, userDetails);
-
-            if (tokenValido && !userDetails.isEnabled()) {
+            if (tokenValido && !usuario.isEnabled()) {
                 // Bloqueado después de iniciar sesión: su token deja de servir
                 request.setAttribute("msg", "Usuario deshabilitado");
             } else if (tokenValido) {
                 UsernamePasswordAuthenticationToken auth =
-                        new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+                        new UsernamePasswordAuthenticationToken(usuario, null, usuario.getAuthorities());
                 auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(auth);
             }

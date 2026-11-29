@@ -7,8 +7,9 @@ import com.example.Qatu.dto.ProductoUpdateDTO;
 import com.example.Qatu.models.Producto;
 
 public interface IProductoService extends IGenericService<Producto, Integer> {
-    // Público — cualquier usuario puede ver el catálogo
-    PaginaResponseDTO<ProductoResponseDTO> listarProductosActivos(Integer vendedorId, int pagina, int tamanio);
+    // accesoCompleto: true para el admin y el propio vendedor.
+    // Los demás solo ven el catálogo de vendedores activos.
+    PaginaResponseDTO<ProductoResponseDTO> listarProductosActivos(Integer vendedorId, boolean accesoCompleto, int pagina, int tamanio);
 
     // Solo el vendedor autenticado
     ProductoResponseDTO crearProducto(Integer vendedorId, ProductoRegisterDTO dto);

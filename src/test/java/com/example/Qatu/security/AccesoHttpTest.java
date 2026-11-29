@@ -1,7 +1,8 @@
 package com.example.Qatu.security;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
 import java.util.Map;
 import java.util.Optional;
@@ -26,6 +27,8 @@ import com.example.Qatu.models.enums.EstadoObservador;
 import com.example.Qatu.repository.UsuarioObservadorRepo;
 import com.example.Qatu.repository.VendedorRepo;
 import com.example.Qatu.repository.AdministradorRepo;
+import com.example.Qatu.repository.projection.CuentaObservadorProjection;
+import com.example.Qatu.repository.projection.CuentaProjection;
 
 // Servidor real: MockMvc no reproduce la redirección a /error que convertía el 403 en 401
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -53,8 +56,18 @@ class AccesoHttpTest {
         observador.setPassword(passwordEncoder.encode("Password1"));
         observador.setEstado(EstadoObservador.ACTIVO);
 
-        when(observadorRepo.findByEmail(EMAIL)).thenReturn(Optional.of(observador));
+        when(observadorRepo.findCuentaByEmail(EMAIL))
+                .thenAnswer(inv -> Optional.of(new Cuenta(observador)));
         when(observadorRepo.findById(1)).thenReturn(Optional.of(observador));
+    }
+
+    // Refleja los cambios que cada test hace en el observador
+    private record Cuenta(UsuarioObservador o) implements CuentaObservadorProjection {
+        public Integer getId() { return o.getId(); }
+        public String getNombre() { return o.getNombre(); }
+        public String getEmail() { return o.getEmail(); }
+        public String getPassword() { return o.getPassword(); }
+        public EstadoObservador getEstado() { return o.getEstado(); }
     }
 
     private ResponseEntity<String> login() {
@@ -122,5 +135,43 @@ class AccesoHttpTest {
         // Al desbloquearlo, recupera el acceso
         observador.setEstado(EstadoObservador.ACTIVO);
         assertEquals(HttpStatus.OK, get(PERFIL, token).getStatusCode());
+    }
+
+    @Test
+    @DisplayName("Un token no cambia de rol aunque otra cuenta use el mismo email")
+    void tokenNoCambiaDeRol() {
+        String token = obtenerToken();
+
+        // Conflicto anterior a la corrección: un vendedor con el mismo email
+        CuentaProjection vendedor = mock(CuentaProjection.class);
+        when(vendedor.getId()).thenReturn(1);
+        when(vendedor.getEmail()).thenReturn(EMAIL);
+        when(vendedor.getPassword()).thenReturn("x");
+        when(vendedorRepo.findCuentaByEmail(EMAIL)).thenReturn(Optional.of(vendedor));
+        clearInvocations(vendedorRepo);
+
+        assertEquals(HttpStatus.FORBIDDEN,
+                get("/api/sugerencias/mis-sugerencias", token).getStatusCode());
+        assertEquals(HttpStatus.OK, get(PERFIL, token).getStatusCode());
+        // Solo se consulta la tabla del rol del token
+        verify(vendedorRepo, never()).findCuentaByEmail(any());
+    }
+
+    @Test
+    @DisplayName("Un token deja de servir si el email ahora pertenece a otro id")
+    void tokenConOtroId() {
+        String token = obtenerToken();
+        observador.setId(2);
+
+        assertEquals(HttpStatus.UNAUTHORIZED, get(PERFIL, token).getStatusCode());
+    }
+
+    @Test
+    @DisplayName("Un token de una cuenta eliminada devuelve 401")
+    void cuentaEliminada() {
+        String token = obtenerToken();
+        when(observadorRepo.findCuentaByEmail(EMAIL)).thenReturn(Optional.empty());
+
+        assertEquals(HttpStatus.UNAUTHORIZED, get(PERFIL, token).getStatusCode());
     }
 }

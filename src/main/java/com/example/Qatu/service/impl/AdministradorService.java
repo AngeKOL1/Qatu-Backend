@@ -2,7 +2,6 @@ package com.example.Qatu.service.impl;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import com.example.Qatu.dto.PaginaResponseDTO;
@@ -17,7 +16,10 @@ import com.example.Qatu.models.Vendedor;
 import com.example.Qatu.models.enums.EstadoVendedor;
 import com.example.Qatu.repository.AdministradorRepo;
 import com.example.Qatu.repository.ReporteRepo;
+import com.example.Qatu.repository.UbicacionRepo;
 import com.example.Qatu.repository.VendedorRepo;
+import com.example.Qatu.repository.projection.ReporteProjection;
+import com.example.Qatu.repository.projection.VendedorProjection;
 import com.example.Qatu.service.IAdministradorService;
 import com.example.Qatu.util.PaginacionUtils;
 
@@ -33,6 +35,7 @@ public class AdministradorService extends GenericService<Administrador, Integer>
     private final WebSocketService webSocketService;
     private final ReporteMapper reporteMapper;
     private final ReporteRepo reporteRepo;
+    private final UbicacionRepo ubicacionRepo;
 
     @Override
     protected AdministradorRepo getRepo() {
@@ -43,15 +46,14 @@ public class AdministradorService extends GenericService<Administrador, Integer>
     public PaginaResponseDTO<VendedorResponseDTO> listarVendedores(
             EstadoVendedor estado, int pagina, int tamanio) {
 
-        Pageable pageable = PaginacionUtils.crearPageable(pagina, tamanio,
-                Sort.by("createdAt").descending());
+        Pageable pageable = PaginacionUtils.crearPageable(pagina, tamanio);
 
-        Page<Vendedor> page = estado != null
-                ? vendedorRepo.findByEstado(estado, pageable)
-                : vendedorRepo.findAll(pageable);
+        Page<VendedorProjection> page = estado != null
+                ? vendedorRepo.findListadoByEstado(estado, pageable)
+                : vendedorRepo.findListado(pageable);
 
         return PaginacionUtils.construir(
-                page.map(vendedorMapper::toResponseDTO));
+                page.map(vendedorMapper::desdeProyeccion));
     }
 
     @Override
@@ -73,6 +75,8 @@ public class AdministradorService extends GenericService<Administrador, Integer>
 
         if (nuevoEstado == EstadoVendedor.SUSPENDIDO) {
             vendedor.setVisible(false);
+            // Deja de ocupar un cupo en las zonas
+            ubicacionRepo.desactivarPorVendedor(vendedorId);
             webSocketService.emitirVendedorInactivo(vendedorId);
         }
 
@@ -84,15 +88,14 @@ public class AdministradorService extends GenericService<Administrador, Integer>
     public PaginaResponseDTO<ReporteResponseDTO> listarReportes(
             String estado, int pagina, int tamanio) {
 
-        Pageable pageable = PaginacionUtils.crearPageable(pagina, tamanio,
-                Sort.by("createdAt").descending());
+        Pageable pageable = PaginacionUtils.crearPageable(pagina, tamanio);
 
-        Page<Reporte> page = estado != null
-                ? reporteRepo.findByEstado(estado, pageable)
-                : reporteRepo.findAll(pageable);
+        Page<ReporteProjection> page = estado != null
+                ? reporteRepo.findListadoByEstado(estado, pageable)
+                : reporteRepo.findListado(pageable);
 
         return PaginacionUtils.construir(
-                page.map(reporteMapper::toResponseDTO));
+                page.map(reporteMapper::desdeProyeccion));
     }
 
     @Override

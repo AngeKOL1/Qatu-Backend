@@ -57,7 +57,7 @@ class VendedorPrivacidadTest {
     private void conUbicacion() {
         Ubicacion ubicacion = new Ubicacion();
         ubicacion.setCoordenada(GeoUtils.crearPunto(-7.16, -78.5));
-        when(ubicacionRepo.findByVendedorIdAndActivoTrue(1)).thenReturn(Optional.of(ubicacion));
+        when(ubicacionRepo.findFirstByVendedorIdAndActivoTrueOrderByTimestampDesc(1)).thenReturn(Optional.of(ubicacion));
     }
 
     @Test

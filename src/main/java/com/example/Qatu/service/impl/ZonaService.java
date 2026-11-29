@@ -1,5 +1,6 @@
 package com.example.Qatu.service.impl;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.locationtech.jts.geom.Polygon;
@@ -37,7 +38,7 @@ public class ZonaService extends GenericService<Zona, Integer> implements IZonaS
 
     @Override
     public List<ZonaResponseDTO> listarZonasActivas() {
-        return repo.findByActivaTrue()
+        return repo.findVigentes(LocalDateTime.now())
             .stream()
             .map(this::toResponseConCoordenadas)
             .toList();
@@ -45,7 +46,7 @@ public class ZonaService extends GenericService<Zona, Integer> implements IZonaS
 
     @Override
     public List<ZonaResponseDTO> listarPorTipo(TipoZona tipo) {
-        return repo.findByTipoZonaAndActivaTrue(tipo)
+        return repo.findVigentesByTipo(tipo, LocalDateTime.now())
             .stream()
             .map(this::toResponseConCoordenadas)
             .toList();

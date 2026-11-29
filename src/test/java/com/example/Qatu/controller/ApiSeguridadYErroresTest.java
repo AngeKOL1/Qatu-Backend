@@ -28,6 +28,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.example.Qatu.dto.VendedorPerfilDTO;
 import com.example.Qatu.dto.VendedorPublicoDTO;
+import com.example.Qatu.dto.VendedorResponseDTO;
 import com.example.Qatu.exception.DuplicateResourceException;
 import com.example.Qatu.exception.InvalidCredentialsException;
 import com.example.Qatu.job.InactividadVendedorJob;
@@ -39,6 +40,7 @@ import com.example.Qatu.security.JwtTokenUtil;
 import com.example.Qatu.service.IAdministradorService;
 import com.example.Qatu.service.IUsuarioObservadorService;
 import com.example.Qatu.service.IVendedorService;
+import com.example.Qatu.service.impl.ProductoService;
 
 // Usa la seguridad, el JSON y el manejo de errores reales; solo simula los servicios
 @SpringBootTest
@@ -50,6 +52,7 @@ class ApiSeguridadYErroresTest {
     @MockBean private IVendedorService vendedorService;
     @MockBean private IAdministradorService administradorService;
     @MockBean private IUsuarioObservadorService observadorService;
+    @MockBean private ProductoService productoService;
     @MockBean private AuthService authService;
     @MockBean private JwtTokenUtil jwtTokenUtil;
     @MockBean private InactividadVendedorJob job;
@@ -75,7 +78,8 @@ class ApiSeguridadYErroresTest {
         vendedor.setVisible(true);
 
         when(vendedorService.findById(1)).thenReturn(vendedor);
-        when(vendedorService.findAll()).thenReturn(List.of(vendedor));
+        when(vendedorService.listarTodos()).thenReturn(List.of(
+                VendedorResponseDTO.builder().id(1).email("privado@email.com").build()));
         when(vendedorService.obtenerPublico(1))
                 .thenReturn(VendedorPublicoDTO.builder().id(1).nombre("Carlos").build());
         when(vendedorService.obtenerPerfil(any(), anyBoolean()))
@@ -90,7 +94,7 @@ class ApiSeguridadYErroresTest {
     void listado_denegado(String rol) throws Exception {
         mvc.perform(get("/api/vendedores").with(user(usuario(1, rol))))
                 .andExpect(status().isForbidden());
-        verify(vendedorService, never()).findAll();
+        verify(vendedorService, never()).listarTodos();
     }
 
     @Test
@@ -130,6 +134,18 @@ class ApiSeguridadYErroresTest {
         }
         verify(vendedorService, never()).findById(any());
         verify(vendedorService, times(2)).obtenerPerfil(1, false);
+    }
+
+    @Test
+    @DisplayName("El catálogo completo es solo para el admin y el propio vendedor")
+    void catalogo() throws Exception {
+        for (CustomUserDetails u : List.of(usuario(9, "ADMIN"), usuario(1, "VENDEDOR"),
+                usuario(1, "USUARIO_OBSERVADOR"), usuario(2, "VENDEDOR"))) {
+            mvc.perform(get("/api/productos/1/productos").with(user(u)))
+                    .andExpect(status().isOk());
+        }
+        verify(productoService, times(2)).listarProductosActivos(1, true, 0, 10);
+        verify(productoService, times(2)).listarProductosActivos(1, false, 0, 10);
     }
 
     // ══ Entradas inválidas ════════════════════════════════════════════════════
