@@ -1,7 +1,6 @@
 package com.example.Qatu.service.impl;
 
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -44,7 +43,7 @@ public class AdministradorService extends GenericService<Administrador, Integer>
     public PaginaResponseDTO<VendedorResponseDTO> listarVendedores(
             EstadoVendedor estado, int pagina, int tamanio) {
 
-        Pageable pageable = PageRequest.of(pagina, tamanio,
+        Pageable pageable = PaginacionUtils.crearPageable(pagina, tamanio,
                 Sort.by("createdAt").descending());
 
         Page<Vendedor> page = estado != null
@@ -85,7 +84,7 @@ public class AdministradorService extends GenericService<Administrador, Integer>
     public PaginaResponseDTO<ReporteResponseDTO> listarReportes(
             String estado, int pagina, int tamanio) {
 
-        Pageable pageable = PageRequest.of(pagina, tamanio,
+        Pageable pageable = PaginacionUtils.crearPageable(pagina, tamanio,
                 Sort.by("createdAt").descending());
 
         Page<Reporte> page = estado != null
@@ -106,6 +105,10 @@ public class AdministradorService extends GenericService<Administrador, Integer>
         if (respuesta != null && !respuesta.isBlank()) {
             reporte.setRespuesta(respuesta);
         }
-        return reporteMapper.toResponseDTO(reporteRepo.save(reporte));
+        Reporte actualizado = reporteRepo.save(reporte);
+        // Ejecuta @PreUpdate ahora para que la respuesta lleve el updatedAt nuevo
+        reporteRepo.flush();
+
+        return reporteMapper.toResponseDTO(actualizado);
     }
 }

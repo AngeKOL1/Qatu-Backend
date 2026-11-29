@@ -2,6 +2,7 @@ package com.example.Qatu.service.impl;
 
 import java.util.List;
 
+import org.locationtech.jts.geom.Polygon;
 import org.springframework.stereotype.Service;
 
 import com.example.Qatu.dto.ZonaRequestDTO;
@@ -60,7 +61,7 @@ public class ZonaService extends GenericService<Zona, Integer> implements IZonaS
 
         Zona zona = mapper.toEntity(dto);
         zona.setAdministrador(admin);
-        zona.setGeometria(GeoUtils.crearPoligono(dto.getCoordenadas()));
+        zona.setGeometria(crearPoligonoValido(dto));
         zona.setFechaExpiracion(dto.getFechaExpiracion());
 
         Zona guardada = repo.save(zona);
@@ -83,7 +84,7 @@ public class ZonaService extends GenericService<Zona, Integer> implements IZonaS
         zona.setTipoZona(dto.getTipoZona());
         zona.setCapacidadMaxima(dto.getCapacidadMaxima());
         zona.setFechaExpiracion(dto.getFechaExpiracion());
-        zona.setGeometria(GeoUtils.crearPoligono(dto.getCoordenadas()));
+        zona.setGeometria(crearPoligonoValido(dto));
 
         return toResponseConCoordenadas(repo.save(zona));
     }
@@ -99,6 +100,16 @@ public class ZonaService extends GenericService<Zona, Integer> implements IZonaS
     }
 
     // ── Helper ────────────────────────────────────────────────────────────────
+
+    private Polygon crearPoligonoValido(ZonaRequestDTO dto) {
+        Polygon poligono = GeoUtils.crearPoligono(dto.getCoordenadas());
+        // isValid detecta lados que se cruzan y polígonos sin área
+        if (poligono.isEmpty() || !poligono.isValid()) {
+            throw new IllegalArgumentException(
+                "El polígono no es válido: sus lados no pueden cruzarse y debe tener área");
+        }
+        return poligono;
+    }
 
     private ZonaResponseDTO toResponseConCoordenadas(Zona zona) {
         ZonaResponseDTO dto = mapper.toResponseDTO(zona);

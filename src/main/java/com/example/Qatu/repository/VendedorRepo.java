@@ -12,6 +12,10 @@ public interface VendedorRepo extends GenericRepo<Vendedor, Integer> {
     // Verificar si el email ya existe para evitar duplicados
     boolean existsByEmail(String email);
 
+    boolean existsByDni(String dni);
+
+    boolean existsByTelefono(String telefono);
+
     // Buscar por email para autenticación
     Optional<Vendedor> findByEmail(String email);
 
@@ -20,6 +24,10 @@ public interface VendedorRepo extends GenericRepo<Vendedor, Integer> {
 
     // Vendedores ACTIVOS y visibles en el mapa
     Page<Vendedor> findByEstadoAndVisibleTrue(EstadoVendedor estado, Pageable pageable);
+
+    // Igual que el anterior, filtrando por categoría en la consulta
+    Page<Vendedor> findByEstadoAndVisibleTrueAndCategoria_NombreIgnoreCase(
+            EstadoVendedor estado, String categoria, Pageable pageable);
 
     Page<Vendedor> findAll(Pageable pageable);
 }

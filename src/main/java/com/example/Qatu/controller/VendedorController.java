@@ -1,23 +1,23 @@
 package com.example.Qatu.controller;
 
 import java.util.List;
-import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.Qatu.dto.EstadoActividadDTO;
+import com.example.Qatu.dto.FcmTokenRequestDTO;
 import com.example.Qatu.dto.VendedorPerfilDTO;
 import com.example.Qatu.dto.VendedorResponseDTO;
 import com.example.Qatu.mapper.VendedorMapper;
-import com.example.Qatu.models.Vendedor;
+import com.example.Qatu.security.CustomUserDetails;
 import com.example.Qatu.security.JwtTokenUtil;
 import com.example.Qatu.service.IVendedorService;
 
@@ -45,9 +45,14 @@ public class VendedorController {
 
     // GET /api/vendedores/{id}
     @GetMapping("/{id}")
-    public ResponseEntity<VendedorResponseDTO> obtener(@PathVariable Integer id) {
-        Vendedor vendedor = vendedorService.findById(id);
-        return ResponseEntity.ok(mapper.toResponseDTO(vendedor));
+    public ResponseEntity<?> obtener(
+            @PathVariable Integer id,
+            @AuthenticationPrincipal CustomUserDetails usuario) {
+        // El admin y el propio vendedor ven todo; los demás, solo los datos públicos
+        if (tieneAccesoCompleto(id, usuario)) {
+            return ResponseEntity.ok(mapper.toResponseDTO(vendedorService.findById(id)));
+        }
+        return ResponseEntity.ok(vendedorService.obtenerPublico(id));
     }
 
     @PatchMapping("/mi-estado")
@@ -64,11 +69,11 @@ public class VendedorController {
     // En VendedorController:
     @PatchMapping("/mi-fcm-token")
     public ResponseEntity<Void> actualizarFcmToken(
-            @RequestBody Map<String, String> body,
+            @Valid @RequestBody FcmTokenRequestDTO dto,
             @RequestHeader("Authorization") String token) {
 
         Integer vendedorId = jwtTokenUtil.getIdUsuarioFromToken(token);
-        vendedorService.actualizarFcmToken(vendedorId, body.get("fcmToken"));
+        vendedorService.actualizarFcmToken(vendedorId, dto.getFcmToken());
         return ResponseEntity.ok().build();
     }
 
@@ -76,9 +81,17 @@ public class VendedorController {
     @GetMapping("/{id}/perfil")
     public ResponseEntity<VendedorPerfilDTO> obtenerPerfil(
             @PathVariable Integer id,
-            @RequestParam(defaultValue = "0") int pagina,
-            @RequestParam(defaultValue = "10") int tamanio) {
+            @AuthenticationPrincipal CustomUserDetails usuario) {
+        return ResponseEntity.ok(
+                vendedorService.obtenerPerfil(id, tieneAccesoCompleto(id, usuario)));
+    }
 
-        return ResponseEntity.ok(vendedorService.obtenerPerfil(id, pagina, tamanio));
+    // Se comprueba también el rol: un observador puede tener el mismo id que un vendedor
+    private boolean tieneAccesoCompleto(Integer vendedorId, CustomUserDetails usuario) {
+        if (usuario == null) {
+            return false;
+        }
+        return "ADMIN".equals(usuario.getRol())
+                || ("VENDEDOR".equals(usuario.getRol()) && vendedorId.equals(usuario.getId()));
     }
 }

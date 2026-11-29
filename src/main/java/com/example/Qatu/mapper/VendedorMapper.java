@@ -5,6 +5,7 @@ import org.mapstruct.Mapping;
 
 import com.example.Qatu.dto.VendedorMapaDTO;
 import com.example.Qatu.dto.VendedorPerfilDTO;
+import com.example.Qatu.dto.VendedorPublicoDTO;
 import com.example.Qatu.dto.VendedorRegisterDTO;
 import com.example.Qatu.dto.VendedorResponseDTO;
 import com.example.Qatu.models.Vendedor;
@@ -35,6 +36,10 @@ public interface VendedorMapper {
     @Mapping(target = "tipoMovilidad", source = "tipoMovilidad")
     @Mapping(target = "estado", source = "estado")
     VendedorResponseDTO toResponseDTO(Vendedor vendedor);
+
+    // Versión pública: sin email, teléfono ni estado
+    @Mapping(source = "categoria.nombre", target = "nombreCategoria")
+    VendedorPublicoDTO toPublicoDTO(Vendedor vendedor);
 
     @Mapping(target = "nombreNegocio", source = "nombre")
     @Mapping(target = "categoria", source = "categoria.nombre")

@@ -50,7 +50,12 @@ public class JwtRequestFilter extends OncePerRequestFilter {
         if (correo != null && SecurityContextHolder.getContext().getAuthentication() == null) {
             UserDetails userDetails = jwtUserDetailsService.loadUserByUsername(correo);
 
-            if (jwtTokenUtil.validateToken(jwtToken, userDetails)) {
+            boolean tokenValido = jwtTokenUtil.validateToken(jwtToken, userDetails);
+
+            if (tokenValido && !userDetails.isEnabled()) {
+                // Bloqueado después de iniciar sesión: su token deja de servir
+                request.setAttribute("msg", "Usuario deshabilitado");
+            } else if (tokenValido) {
                 UsernamePasswordAuthenticationToken auth =
                         new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
                 auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));

@@ -8,6 +8,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import com.example.Qatu.models.enums.EstadoObservador;
 import com.example.Qatu.repository.VendedorRepo;
 import com.example.Qatu.repository.UsuarioObservadorRepo;
 import com.example.Qatu.repository.AdministradorRepo;
@@ -53,6 +54,7 @@ public class JwtUserDetailsService implements UserDetailsService {
                 observador.get().getPassword(),
                 observador.get().getNombre(),
                 "USUARIO_OBSERVADOR",
+                observador.get().getEstado() != EstadoObservador.BLOQUEADO,
                 authorities
             );
         }

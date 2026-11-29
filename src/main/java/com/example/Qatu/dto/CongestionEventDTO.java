@@ -12,6 +12,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @Builder
 public class CongestionEventDTO {
+    @Builder.Default
     private String evento = "ZONA_CONGESTIONADA";
     private Double lat;
     private Double lng;

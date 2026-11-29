@@ -1,13 +1,12 @@
 package com.example.Qatu.service.impl;
 
-import java.time.LocalDate;
-
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.example.Qatu.dto.UsuarioObservadorPerfilDTO;
 import com.example.Qatu.dto.UsuarioObservadorRegisterDTO;
 import com.example.Qatu.dto.UsuarioObservadorResponseDTO;
+import com.example.Qatu.exception.DuplicateResourceException;
 import com.example.Qatu.mapper.UsuarioObservadorMapper;
 import com.example.Qatu.models.UsuarioObservador;
 import com.example.Qatu.repository.UsuarioObservadorRepo;
@@ -30,12 +29,20 @@ public class UsuarioObservadorService extends GenericService<UsuarioObservador, 
     public UsuarioObservadorResponseDTO registrarUsuarioObservador(UsuarioObservadorRegisterDTO dto){
         // Validamos si el email ya existe
         if(repo.existsByEmail(dto.getEmail())){
-            throw new IllegalArgumentException("El email ya está registrado");
+            throw new DuplicateResourceException("El email ya está registrado");
         }
         // Validamos la confirmación de contraseña
         if(!dto.getPassword().equals(dto.getConfirmPassword()) ){
             throw new IllegalArgumentException("Las contraseñas no coinciden");
         }
+        // Validamos que el DNI y el teléfono no estén registrados
+        if(repo.existsByDni(dto.getDni())){
+            throw new DuplicateResourceException("El DNI ya está registrado");
+        }
+        if(repo.existsByTelefono(dto.getTelefono())){
+            throw new DuplicateResourceException("El teléfono ya está registrado");
+        }
+
         // Mapeamos el dto a la entidad
         UsuarioObservador usuarioObservador = mapper.toRegister(dto);
         // Encriptamos la contraseña

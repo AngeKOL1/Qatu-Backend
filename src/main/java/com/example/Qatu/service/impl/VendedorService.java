@@ -1,18 +1,19 @@
 package com.example.Qatu.service.impl;
 
-import java.util.List;
 
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.example.Qatu.dto.PaginaResponseDTO;
 import com.example.Qatu.dto.VendedorMapaDTO;
 import com.example.Qatu.dto.VendedorPerfilDTO;
+import com.example.Qatu.dto.VendedorPublicoDTO;
 import com.example.Qatu.dto.VendedorRegisterDTO;
 import com.example.Qatu.dto.VendedorResponseDTO;
+import com.example.Qatu.exception.DuplicateResourceException;
 import com.example.Qatu.exception.ModelNotFoundException;
 import com.example.Qatu.mapper.VendedorMapper;
 import com.example.Qatu.models.Categoria;
@@ -23,6 +24,7 @@ import com.example.Qatu.repository.UbicacionRepo;
 import com.example.Qatu.repository.VendedorRepo;
 import com.example.Qatu.service.IVendedorService;
 import com.example.Qatu.util.GeoUtils;
+import com.example.Qatu.util.PaginacionUtils;
 
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
@@ -46,11 +48,19 @@ public class VendedorService extends GenericService<Vendedor, Integer> implement
     public Vendedor registrarVendedor(VendedorRegisterDTO dto) {
         // 1. Validar email único
         if (repo.existsByEmail(dto.getEmail())) {
-            throw new IllegalArgumentException("El email ya está registrado");
+            throw new DuplicateResourceException("El email ya está registrado");
         }
 
         if (!dto.getPassword().equals(dto.getConfirmPassword())) {
             throw new IllegalArgumentException("Las contraseñas no coinciden");
+        }
+
+        if (repo.existsByDni(dto.getDni())) {
+            throw new DuplicateResourceException("El DNI ya está registrado");
+        }
+
+        if (repo.existsByTelefono(dto.getTelefono())) {
+            throw new DuplicateResourceException("El teléfono ya está registrado");
         }
 
         // 2. Buscar la categoría
@@ -99,36 +109,27 @@ public class VendedorService extends GenericService<Vendedor, Integer> implement
     public PaginaResponseDTO<VendedorMapaDTO> listarVendedoresActivosEnMapa(
             String categoria, int pagina, int tamanio) {
 
-        Pageable pageable = PageRequest.of(pagina, tamanio);
+        // Orden fijo para que las páginas no repitan ni omitan vendedores
+        Pageable pageable = PaginacionUtils.crearPageable(pagina, tamanio, Sort.by("id"));
 
-        Page<Vendedor> page = repo
-                .findByEstadoAndVisibleTrue(EstadoVendedor.ACTIVO, pageable);
+        // El filtro va en la consulta para que los totales sean correctos
+        Page<Vendedor> page = categoria == null || categoria.isBlank()
+                ? repo.findByEstadoAndVisibleTrue(EstadoVendedor.ACTIVO, pageable)
+                : repo.findByEstadoAndVisibleTrueAndCategoria_NombreIgnoreCase(
+                        EstadoVendedor.ACTIVO, categoria, pageable);
 
-        // Filtrar por categoría si se especifica
-        List<VendedorMapaDTO> contenido = page.getContent().stream()
-                .filter(v -> categoria == null || categoria.isBlank() ||
-                        (v.getCategoria() != null &&
-                                v.getCategoria().getNombre().equalsIgnoreCase(categoria)))
-                .map(this::toMapaDTOConUbicacion)
-                .toList();
-
-        return PaginaResponseDTO.<VendedorMapaDTO>builder()
-                .contenido(contenido)
-                .paginaActual(page.getNumber())
-                .totalPaginas(page.getTotalPages())
-                .totalElementos(page.getTotalElements())
-                .tamanioPagina(page.getSize())
-                .esUltima(page.isLast())
-                .esPrimera(page.isFirst())
-                .build();
+        return PaginacionUtils.construir(page.map(this::toMapaDTOConUbicacion));
     }
 
     @Override
-    public VendedorPerfilDTO obtenerPerfil(Integer vendedorId, int pagina, int tamanio) {
-        Vendedor vendedor = repo.findById(vendedorId)
-                .orElseThrow(() -> new ModelNotFoundException("Vendedor no encontrado"));
+    public VendedorPublicoDTO obtenerPublico(Integer vendedorId) {
+        return mapper.toPublicoDTO(buscarActivo(vendedorId));
+    }
 
-        return toPerfilDTOCompleto(vendedor, pagina, tamanio);
+    @Override
+    public VendedorPerfilDTO obtenerPerfil(Integer vendedorId, boolean accesoCompleto) {
+        Vendedor vendedor = accesoCompleto ? findById(vendedorId) : buscarActivo(vendedorId);
+        return toPerfilDTOCompleto(vendedor, accesoCompleto);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
@@ -145,15 +146,25 @@ public class VendedorService extends GenericService<Vendedor, Integer> implement
         return dto;
     }
 
-    private VendedorPerfilDTO toPerfilDTOCompleto(Vendedor v, int pagina, int tamanio) {
+    private VendedorPerfilDTO toPerfilDTOCompleto(Vendedor v, boolean accesoCompleto) {
         VendedorPerfilDTO dto = mapper.toPerfilDTO(v);
 
-        ubicacionRepo.findByVendedorIdAndActivoTrue(v.getId())
-                .ifPresent(u -> {
-                    dto.setLat(GeoUtils.getLat(u.getCoordenada()));
-                    dto.setLng(GeoUtils.getLng(u.getCoordenada()));
-                });
+        // Si el vendedor está oculto, su ubicación no se muestra a otros usuarios
+        if (accesoCompleto || Boolean.TRUE.equals(v.getVisible())) {
+            ubicacionRepo.findByVendedorIdAndActivoTrue(v.getId())
+                    .ifPresent(u -> {
+                        dto.setLat(GeoUtils.getLat(u.getCoordenada()));
+                        dto.setLng(GeoUtils.getLng(u.getCoordenada()));
+                    });
+        }
 
         return dto;
+    }
+
+    // Un vendedor no activo responde igual que uno inexistente
+    private Vendedor buscarActivo(Integer vendedorId) {
+        return repo.findById(vendedorId)
+                .filter(v -> v.getEstado() == EstadoVendedor.ACTIVO)
+                .orElseThrow(() -> new ModelNotFoundException("Vendedor no encontrado"));
     }
 }

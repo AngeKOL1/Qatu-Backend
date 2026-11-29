@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class UbicacionEventDTO {
 
+    @Builder.Default
     private String evento = "UBICACION_ACTUALIZADA";
     private Integer vendedorId;
     private String nombreNegocio;

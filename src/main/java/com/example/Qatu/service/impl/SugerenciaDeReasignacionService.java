@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -199,7 +198,7 @@ public class SugerenciaDeReasignacionService extends GenericService<SugerenciaRe
         public PaginaResponseDTO<SugerenciaResponseDTO> listarPorVendedor(
                         Integer vendedorId, int pagina, int tamanio) {
 
-                Pageable pageable = PageRequest.of(pagina, tamanio,
+                Pageable pageable = PaginacionUtils.crearPageable(pagina, tamanio,
                                 Sort.by("fechaEnvio").descending());
 
                 Page<SugerenciaReasignacion> page = repo

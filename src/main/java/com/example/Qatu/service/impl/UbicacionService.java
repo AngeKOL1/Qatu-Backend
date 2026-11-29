@@ -71,25 +71,18 @@ public class UbicacionService extends GenericService<Ubicacion, Integer>
                 nueva.setTimestamp(LocalDateTime.now());
                 Ubicacion guardada = repo.save(nueva);
 
-                // 4. Emitir evento WebSocket
-                UbicacionEventDTO evento = UbicacionEventDTO.builder()
-                                .evento("UBICACION_ACTUALIZADA")
-                                .vendedorId(vendedorId)
-                                .nombreNegocio(vendedor.getNombre())
-                                .categoria(vendedor.getCategoria() != null
-                                                ? vendedor.getCategoria().getNombre()
-                                                : null)
-                                .lat(dto.getLat())
-                                .lng(dto.getLng())
-                                .visible(vendedor.getVisible())
-                                .timestamp(guardada.getTimestamp())
-                                .build();
-
-                webSocketService.emitirUbicacionActualizada(evento);
-
-                // 5. Calcular congestión y emitir WebSocket
+                // 4. Calcular congestión
                 int vendedoresDespues = repo.contarEnRadio100m(dto.getLat(), dto.getLng());
-                emitirNivelCongestion(dto.getLat(), dto.getLng(), vendedoresDespues);
+
+                // 5. Emitir por WebSocket sin revelar la posición de vendedores ocultos.
+                // El evento de congestión también lleva las coordenadas exactas.
+                if (Boolean.TRUE.equals(vendedor.getVisible())) {
+                        emitirUbicacion(vendedor, guardada, dto);
+                        emitirNivelCongestion(dto.getLat(), dto.getLng(), vendedoresDespues);
+                } else {
+                        // Sin coordenadas: el mapa retira el pin
+                        webSocketService.emitirVendedorInactivo(vendedorId);
+                }
 
                 // 6. Evaluar congestión por zona y enviar notificaciones
                 evaluarCongestionPorZona(vendedor, dto.getLat(), dto.getLng(), vendedoresDespues);
@@ -102,6 +95,25 @@ public class UbicacionService extends GenericService<Ubicacion, Integer>
                                 .lng(dto.getLng())
                                 .timestamp(guardada.getTimestamp())
                                 .build();
+        }
+
+        // ── Emitir la nueva posición por WebSocket ────────────────────────────────
+        private void emitirUbicacion(
+                        Vendedor vendedor, Ubicacion ubicacion, UbicacionRequestDTO dto) {
+                UbicacionEventDTO evento = UbicacionEventDTO.builder()
+                                .evento("UBICACION_ACTUALIZADA")
+                                .vendedorId(vendedor.getId())
+                                .nombreNegocio(vendedor.getNombre())
+                                .categoria(vendedor.getCategoria() != null
+                                                ? vendedor.getCategoria().getNombre()
+                                                : null)
+                                .lat(dto.getLat())
+                                .lng(dto.getLng())
+                                .visible(vendedor.getVisible())
+                                .timestamp(ubicacion.getTimestamp())
+                                .build();
+
+                webSocketService.emitirUbicacionActualizada(evento);
         }
 
         // ── Lógica de congestión mejorada ─────────────────────────────────────────

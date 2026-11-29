@@ -20,6 +20,7 @@ public class VendedorResponseDTO {
     private String descripcion;
     private String tipoMovilidad;
     private String estado;
+    private Boolean visible;
     private LocalTime horarioInicio;
     private LocalTime horarioFin;
     private String fotoPerfilUrl;

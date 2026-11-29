@@ -18,5 +18,7 @@ public class ReporteResponseDTO {
     private String asunto;
     private String descripcion;
     private String estado;
+    private String respuesta;
     private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 }
