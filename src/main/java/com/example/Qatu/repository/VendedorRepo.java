@@ -1,33 +1,82 @@
 package com.example.Qatu.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.example.Qatu.models.Vendedor;
 import com.example.Qatu.models.enums.EstadoVendedor;
+import com.example.Qatu.repository.projection.CuentaProjection;
+import com.example.Qatu.repository.projection.VendedorMapaProjection;
+import com.example.Qatu.repository.projection.VendedorProjection;
 
 public interface VendedorRepo extends GenericRepo<Vendedor, Integer> {
-    // Verificar si el email ya existe para evitar duplicados
-    boolean existsByEmail(String email);
+
+    String SELECT_LISTADO = """
+            SELECT v.id AS id, v.nombre AS nombre, v.email AS email,
+                   v.telefono AS telefono, v.descripcion AS descripcion,
+                   v.tipoMovilidad AS tipoMovilidad, v.estado AS estado,
+                   v.visible AS visible, v.horarioInicio AS horarioInicio,
+                   v.horarioFin AS horarioFin, v.fotoPerfilUrl AS fotoPerfilUrl,
+                   c.nombre AS nombreCategoria, v.createdAt AS createdAt
+            FROM Vendedor v JOIN v.categoria c
+            """;
+
+    // Vendedores activos y visibles con su ubicación activa más reciente.
+    // Los que no tienen ubicación activa no aparecen en el mapa.
+    String SELECT_MAPA = """
+            SELECT v.id AS id, v.nombre AS nombreNegocio, c.nombre AS categoria,
+                   v.tipoMovilidad AS movilidad, v.visible AS visible,
+                   u.coordenada AS coordenada
+            FROM Vendedor v
+            JOIN v.categoria c
+            JOIN Ubicacion u ON u.vendedor = v
+            WHERE v.estado = com.example.Qatu.models.enums.EstadoVendedor.ACTIVO
+              AND v.visible = true
+              AND u.activo = true
+              AND NOT EXISTS (
+                  SELECT 1 FROM Ubicacion r
+                  WHERE r.vendedor = v
+                    AND r.activo = true
+                    AND (r.timestamp > u.timestamp
+                         OR (r.timestamp = u.timestamp AND r.id > u.id))
+              )
+            """;
+
+    // Busca el email en vendedores, observadores y administradores
+    @Query(value = ConsultasCompartidas.EMAIL_EN_USO, nativeQuery = true)
+    boolean existsByEmail(@Param("email") String email);
 
     boolean existsByDni(String dni);
 
     boolean existsByTelefono(String telefono);
 
-    // Buscar por email para autenticación
-    Optional<Vendedor> findByEmail(String email);
+    // Para autenticación
+    Optional<CuentaProjection> findCuentaByEmail(String email);
 
-    // Vendedores por estado (ACTIVO, INACTIVO, SUSPENDIDO)
-    Page<Vendedor> findByEstado(EstadoVendedor estado, Pageable pageable);
+    // ── Listados ──────────────────────────────────────────────────────────────
 
-    // Vendedores ACTIVOS y visibles en el mapa
-    Page<Vendedor> findByEstadoAndVisibleTrue(EstadoVendedor estado, Pageable pageable);
+    @Query(SELECT_LISTADO + "ORDER BY v.id")
+    List<VendedorProjection> findListado();
 
-    // Igual que el anterior, filtrando por categoría en la consulta
-    Page<Vendedor> findByEstadoAndVisibleTrueAndCategoria_NombreIgnoreCase(
-            EstadoVendedor estado, String categoria, Pageable pageable);
+    @Query(SELECT_LISTADO + "ORDER BY v.createdAt DESC, v.id DESC")
+    Page<VendedorProjection> findListado(Pageable pageable);
 
-    Page<Vendedor> findAll(Pageable pageable);
+    // Por estado (PENDIENTE, ACTIVO, SUSPENDIDO)
+    @Query(SELECT_LISTADO + "WHERE v.estado = :estado ORDER BY v.createdAt DESC, v.id DESC")
+    Page<VendedorProjection> findListadoByEstado(
+            @Param("estado") EstadoVendedor estado, Pageable pageable);
+
+    // ── Mapa ──────────────────────────────────────────────────────────────────
+
+    @Query(SELECT_MAPA + "ORDER BY v.id")
+    Page<VendedorMapaProjection> findEnMapa(Pageable pageable);
+
+    @Query(SELECT_MAPA + "AND LOWER(c.nombre) = LOWER(:categoria) ORDER BY v.id")
+    Page<VendedorMapaProjection> findEnMapaByCategoria(
+            @Param("categoria") String categoria, Pageable pageable);
 }

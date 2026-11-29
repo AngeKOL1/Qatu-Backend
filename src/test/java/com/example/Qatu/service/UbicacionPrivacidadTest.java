@@ -2,6 +2,7 @@ package com.example.Qatu.service;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 import java.util.List;
@@ -17,6 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.example.Qatu.config.UmbralConfig;
 import com.example.Qatu.dto.UbicacionRequestDTO;
+import com.example.Qatu.dto.ZonaOcupacionProjectionDTO;
 import com.example.Qatu.models.Vendedor;
 import com.example.Qatu.models.enums.EstadoVendedor;
 import com.example.Qatu.repository.UbicacionRepo;
@@ -51,9 +53,10 @@ class UbicacionPrivacidadTest {
 
         when(vendedorRepo.findById(1)).thenReturn(Optional.of(vendedor));
         when(repo.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        when(repo.contarEnRadio100m(anyDouble(), anyDouble())).thenReturn(12);
+        when(repo.contarEnRadio(anyDouble(), anyDouble(), eq(250.0))).thenReturn(12);
         when(zonaRepo.findZonasConOcupacionEnPunto(anyDouble(), anyDouble())).thenReturn(List.of());
-        when(umbralConfig.getUmbralRojo()).thenReturn(10);
+        lenient().when(umbralConfig.getUmbralRojo()).thenReturn(10);
+        when(umbralConfig.getRadioMetros()).thenReturn(250); // usa el radio configurado
     }
 
     @Test
@@ -66,6 +69,24 @@ class UbicacionPrivacidadTest {
         verify(webSocketService).emitirVendedorInactivo(1);
         verifyNoMoreInteractions(webSocketService);
         verify(sugerenciaService).evaluarYEnviarSugerencia(1, -7.16, -78.5);
+    }
+
+    @Test
+    @DisplayName("Con 5 cupos, el quinto vendedor no recibe aviso y el sexto sí")
+    void zonaLlena() {
+        ZonaOcupacionProjectionDTO zona = mock(ZonaOcupacionProjectionDTO.class);
+        when(zona.getTipoZona()).thenReturn("REASIGNACION");
+        when(zona.getCapacidadMaxima()).thenReturn(5);
+        when(zona.getVendedoresActuales()).thenReturn(5L);
+        when(zonaRepo.findZonasConOcupacionEnPunto(anyDouble(), anyDouble()))
+                .thenReturn(List.of(zona));
+
+        service.actualizarUbicacion(1, new UbicacionRequestDTO(-7.16, -78.5));
+        verifyNoInteractions(sugerenciaService);
+
+        when(zona.getVendedoresActuales()).thenReturn(6L);
+        service.actualizarUbicacion(1, new UbicacionRequestDTO(-7.16, -78.5));
+        verify(sugerenciaService).evaluarYEnviarRutaSugerida(1, -7.16, -78.5);
     }
 
     @Test

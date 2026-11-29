@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -21,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.example.Qatu.config.UmbralConfig;
 import com.example.Qatu.dto.UbicacionRequestDTO;
 import com.example.Qatu.dto.UbicacionResponseDTO;
+import com.example.Qatu.dto.ZonaOcupacionProjectionDTO;
 import com.example.Qatu.exception.ModelNotFoundException;
 import com.example.Qatu.models.Ubicacion;
 import com.example.Qatu.models.Vendedor;
@@ -28,6 +30,9 @@ import com.example.Qatu.models.enums.EstadoVendedor;
 import com.example.Qatu.models.enums.Movilidad;
 import com.example.Qatu.repository.UbicacionRepo;
 import com.example.Qatu.repository.VendedorRepo;
+import com.example.Qatu.repository.ZonaRepo;
+import com.example.Qatu.service.IWebSoketSevice;
+import com.example.Qatu.service.impl.FcmService;
 import com.example.Qatu.service.impl.HeatmapService;
 import com.example.Qatu.service.impl.SugerenciaDeReasignacionService;
 import com.example.Qatu.service.impl.UbicacionService;
@@ -36,12 +41,14 @@ import com.example.Qatu.util.GeoUtils;
 @ExtendWith(MockitoExtension.class)
 class UbicacionServiceTest {
 
-    @Mock private UbicacionRepo repo;           // ← para el GenericService
+    @Mock private UbicacionRepo repo;
     @Mock private VendedorRepo vendedorRepo;
-    @Mock private IWebSoketSevice webSocketService;  // ← interfaz, no implementación
+    @Mock private IWebSoketSevice webSocketService;
     @Mock private HeatmapService heatmapService;
     @Mock private SugerenciaDeReasignacionService sugerenciaService;
     @Mock private UmbralConfig umbralConfig;
+    @Mock private ZonaRepo zonaRepo;
+    @Mock private FcmService fcmService;
 
     @InjectMocks
     private UbicacionService ubicacionService;
@@ -63,10 +70,19 @@ class UbicacionServiceTest {
         dto.setLng(-78.5001);
     }
 
+    // Helper — mock de zona vacía para que no interfiera con la lógica
+    private void mockSinZonas() {
+        when(zonaRepo.findZonasConOcupacionEnPunto(anyDouble(), anyDouble()))
+            .thenReturn(List.of());
+    }
+
+    // ══ actualizarUbicacion ═══════════════════════════════════════════════════
+
     @Test
     @DisplayName("Actualiza ubicación correctamente cuando el vendedor está activo")
     void actualizarUbicacion_exitoso() {
         when(umbralConfig.getUmbralRojo()).thenReturn(10);
+        mockSinZonas();
 
         Ubicacion ubicacionGuardada = new Ubicacion();
         ubicacionGuardada.setId(10);
@@ -78,7 +94,7 @@ class UbicacionServiceTest {
         when(vendedorRepo.findById(1)).thenReturn(Optional.of(vendedor));
         doNothing().when(repo).desactivarPorVendedor(1);
         when(repo.save(any(Ubicacion.class))).thenReturn(ubicacionGuardada);
-        when(repo.contarEnRadio100m(anyDouble(), anyDouble())).thenReturn(3);
+        when(repo.contarEnRadio(anyDouble(), anyDouble(), anyDouble())).thenReturn(3);
 
         UbicacionResponseDTO response = ubicacionService.actualizarUbicacion(1, dto);
 
@@ -125,6 +141,7 @@ class UbicacionServiceTest {
     @DisplayName("Desactiva la ubicación anterior antes de guardar la nueva")
     void actualizarUbicacion_desactivaAnterior() {
         when(umbralConfig.getUmbralRojo()).thenReturn(10);
+        mockSinZonas();
 
         Ubicacion nueva = new Ubicacion();
         nueva.setId(11);
@@ -135,7 +152,7 @@ class UbicacionServiceTest {
         when(vendedorRepo.findById(1)).thenReturn(Optional.of(vendedor));
         doNothing().when(repo).desactivarPorVendedor(1);
         when(repo.save(any())).thenReturn(nueva);
-        when(repo.contarEnRadio100m(anyDouble(), anyDouble())).thenReturn(3);
+        when(repo.contarEnRadio(anyDouble(), anyDouble(), anyDouble())).thenReturn(3);
 
         ubicacionService.actualizarUbicacion(1, dto);
 
@@ -148,10 +165,11 @@ class UbicacionServiceTest {
     @DisplayName("Las coordenadas del Point se guardan con el orden correcto (lng, lat)")
     void actualizarUbicacion_coordenadasCorrectas() {
         when(umbralConfig.getUmbralRojo()).thenReturn(10);
+        mockSinZonas();
 
         when(vendedorRepo.findById(1)).thenReturn(Optional.of(vendedor));
         doNothing().when(repo).desactivarPorVendedor(1);
-        when(repo.contarEnRadio100m(anyDouble(), anyDouble())).thenReturn(3);
+        when(repo.contarEnRadio(anyDouble(), anyDouble(), anyDouble())).thenReturn(3);
 
         when(repo.save(any(Ubicacion.class))).thenAnswer(invocation -> {
             Ubicacion u = invocation.getArgument(0);
@@ -173,6 +191,7 @@ class UbicacionServiceTest {
     @DisplayName("Emite evento WebSocket después de actualizar ubicación")
     void actualizarUbicacion_emiteWebSocket() {
         when(umbralConfig.getUmbralRojo()).thenReturn(10);
+        mockSinZonas();
 
         Ubicacion guardada = new Ubicacion();
         guardada.setId(10);
@@ -183,7 +202,7 @@ class UbicacionServiceTest {
         when(vendedorRepo.findById(1)).thenReturn(Optional.of(vendedor));
         doNothing().when(repo).desactivarPorVendedor(1);
         when(repo.save(any())).thenReturn(guardada);
-        when(repo.contarEnRadio100m(anyDouble(), anyDouble())).thenReturn(3);
+        when(repo.contarEnRadio(anyDouble(), anyDouble(), anyDouble())).thenReturn(3);
 
         ubicacionService.actualizarUbicacion(1, dto);
 
@@ -191,9 +210,10 @@ class UbicacionServiceTest {
     }
 
     @Test
-    @DisplayName("Evalúa sugerencia cuando la zona supera el umbral rojo")
+    @DisplayName("Evalúa sugerencia cuando no hay zona y se supera umbral global")
     void actualizarUbicacion_evaluaSugerenciaEnZonaRoja() {
         when(umbralConfig.getUmbralRojo()).thenReturn(10);
+        mockSinZonas();
 
         Ubicacion guardada = new Ubicacion();
         guardada.setId(10);
@@ -204,7 +224,7 @@ class UbicacionServiceTest {
         when(vendedorRepo.findById(1)).thenReturn(Optional.of(vendedor));
         doNothing().when(repo).desactivarPorVendedor(1);
         when(repo.save(any())).thenReturn(guardada);
-        when(repo.contarEnRadio100m(anyDouble(), anyDouble())).thenReturn(12);
+        when(repo.contarEnRadio(anyDouble(), anyDouble(), anyDouble())).thenReturn(12);
 
         ubicacionService.actualizarUbicacion(1, dto);
 
@@ -216,6 +236,7 @@ class UbicacionServiceTest {
     @DisplayName("No evalúa sugerencia cuando la zona no supera el umbral rojo")
     void actualizarUbicacion_noEvaluaSugerenciaZonaVerde() {
         when(umbralConfig.getUmbralRojo()).thenReturn(10);
+        mockSinZonas();
 
         Ubicacion guardada = new Ubicacion();
         guardada.setId(10);
@@ -226,11 +247,71 @@ class UbicacionServiceTest {
         when(vendedorRepo.findById(1)).thenReturn(Optional.of(vendedor));
         doNothing().when(repo).desactivarPorVendedor(1);
         when(repo.save(any())).thenReturn(guardada);
-        when(repo.contarEnRadio100m(anyDouble(), anyDouble())).thenReturn(3);
+        when(repo.contarEnRadio(anyDouble(), anyDouble(), anyDouble())).thenReturn(3);
 
         ubicacionService.actualizarUbicacion(1, dto);
 
         verify(sugerenciaService, never())
             .evaluarYEnviarSugerencia(any(), anyDouble(), anyDouble());
+    }
+
+    @Test
+    @DisplayName("Notifica zona RESTRINGIDA cuando vendedor entra en ella")
+    void actualizarUbicacion_zonaRestringida() {
+        ZonaOcupacionProjectionDTO zonaRestringida = mock(ZonaOcupacionProjectionDTO.class);
+        when(zonaRestringida.getTipoZona()).thenReturn("RESTRINGIDA");
+
+        vendedor.setFcmToken("token-test");
+
+        Ubicacion guardada = new Ubicacion();
+        guardada.setId(10);
+        guardada.setVendedor(vendedor);
+        guardada.setCoordenada(GeoUtils.crearPunto(-7.1638, -78.5001));
+        guardada.setTimestamp(LocalDateTime.now());
+
+        when(vendedorRepo.findById(1)).thenReturn(Optional.of(vendedor));
+        doNothing().when(repo).desactivarPorVendedor(1);
+        when(repo.save(any())).thenReturn(guardada);
+        when(repo.contarEnRadio(anyDouble(), anyDouble(), anyDouble())).thenReturn(3);
+        when(zonaRepo.findZonasConOcupacionEnPunto(anyDouble(), anyDouble()))
+            .thenReturn(List.of(zonaRestringida));
+        when(zonaRepo.findZonasReasignacionDisponibles(anyDouble(), anyDouble()))
+            .thenReturn(List.of());
+
+        ubicacionService.actualizarUbicacion(1, dto);
+
+        verify(fcmService, times(1)).enviarNotificacion(
+            eq("token-test"),
+            eq("Zona restringida"),
+            any(),
+            eq("ZONA_RESTRINGIDA")
+        );
+    }
+
+    @Test
+    @DisplayName("Sugiere ruta cuando zona REASIGNACION está llena")
+    void actualizarUbicacion_zonaReasignacionLlena() {
+        ZonaOcupacionProjectionDTO zonaLlena = mock(ZonaOcupacionProjectionDTO.class);
+        when(zonaLlena.getTipoZona()).thenReturn("REASIGNACION");
+        when(zonaLlena.getVendedoresActuales()).thenReturn(6L);
+        when(zonaLlena.getCapacidadMaxima()).thenReturn(5);
+
+        Ubicacion guardada = new Ubicacion();
+        guardada.setId(10);
+        guardada.setVendedor(vendedor);
+        guardada.setCoordenada(GeoUtils.crearPunto(-7.1638, -78.5001));
+        guardada.setTimestamp(LocalDateTime.now());
+
+        when(vendedorRepo.findById(1)).thenReturn(Optional.of(vendedor));
+        doNothing().when(repo).desactivarPorVendedor(1);
+        when(repo.save(any())).thenReturn(guardada);
+        when(repo.contarEnRadio(anyDouble(), anyDouble(), anyDouble())).thenReturn(5);
+        when(zonaRepo.findZonasConOcupacionEnPunto(anyDouble(), anyDouble()))
+            .thenReturn(List.of(zonaLlena));
+
+        ubicacionService.actualizarUbicacion(1, dto);
+
+        verify(sugerenciaService, times(1))
+            .evaluarYEnviarRutaSugerida(eq(1), anyDouble(), anyDouble());
     }
 }

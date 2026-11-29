@@ -36,6 +36,7 @@ import com.example.Qatu.repository.SugerenciaReasignacionRepo;
 import com.example.Qatu.repository.UbicacionRepo;
 import com.example.Qatu.repository.VendedorRepo;
 import com.example.Qatu.repository.ZonaRepo;
+import com.example.Qatu.repository.projection.SugerenciaProjection;
 import com.example.Qatu.service.impl.FcmService;
 import com.example.Qatu.service.impl.SugerenciaDeReasignacionService;
 
@@ -114,11 +115,11 @@ class SugerenciaDeReasignacionServiceTest {
     @DisplayName("Envía sugerencia correctamente a vendedor CARRITO en zona roja")
     void evaluar_exitoso_carrito() {
         when(vendedorRepo.findById(1)).thenReturn(Optional.of(vendedorCarrito));
-        when(repo.findTopByVendedorIdAndEstadoOrderByFechaEnvioDesc(1, EstadoSugerencia.ENVIADA))
-                .thenReturn(Optional.empty()); // sin cooldown
+        when(repo.existsByVendedorIdAndFechaEnvioAfter(eq(1), any()))
+                .thenReturn(false); // sin cooldown
         when(zonaRepo.findZonasReasignacionDisponibles(LAT, LNG))
                 .thenReturn(List.of(zona));
-        when(ubicacionRepo.findByVendedorIdAndActivoTrue(1))
+        when(ubicacionRepo.findFirstByVendedorIdAndActivoTrueOrderByTimestampDesc(1))
                 .thenReturn(Optional.of(ubicacion));
         when(repo.save(any())).thenReturn(sugerencia);
 
@@ -138,11 +139,11 @@ class SugerenciaDeReasignacionServiceTest {
         vendedorCarrito.setTipoMovilidad(Movilidad.CAMIONETA);
 
         when(vendedorRepo.findById(1)).thenReturn(Optional.of(vendedorCarrito));
-        when(repo.findTopByVendedorIdAndEstadoOrderByFechaEnvioDesc(1, EstadoSugerencia.ENVIADA))
-                .thenReturn(Optional.empty());
+        when(repo.existsByVendedorIdAndFechaEnvioAfter(eq(1), any()))
+                .thenReturn(false);
         when(zonaRepo.findZonasReasignacionDisponibles(LAT, LNG))
                 .thenReturn(List.of(zona));
-        when(ubicacionRepo.findByVendedorIdAndActivoTrue(1))
+        when(ubicacionRepo.findFirstByVendedorIdAndActivoTrueOrderByTimestampDesc(1))
                 .thenReturn(Optional.of(ubicacion));
         when(repo.save(any())).thenReturn(sugerencia);
 
@@ -170,8 +171,8 @@ class SugerenciaDeReasignacionServiceTest {
         sugerenciaReciente.setFechaEnvio(LocalDateTime.now().minusMinutes(10));
 
         when(vendedorRepo.findById(1)).thenReturn(Optional.of(vendedorCarrito));
-        when(repo.findTopByVendedorIdAndEstadoOrderByFechaEnvioDesc(1, EstadoSugerencia.ENVIADA))
-                .thenReturn(Optional.of(sugerenciaReciente));
+        when(repo.existsByVendedorIdAndFechaEnvioAfter(eq(1), any()))
+                .thenAnswer(inv -> sugerenciaReciente.getFechaEnvio().isAfter(inv.getArgument(1)));
 
         sugerenciaService.evaluarYEnviarSugerencia(1, LAT, LNG);
 
@@ -187,11 +188,11 @@ class SugerenciaDeReasignacionServiceTest {
         sugerenciaAntigua.setFechaEnvio(LocalDateTime.now().minusMinutes(45));
 
         when(vendedorRepo.findById(1)).thenReturn(Optional.of(vendedorCarrito));
-        when(repo.findTopByVendedorIdAndEstadoOrderByFechaEnvioDesc(1, EstadoSugerencia.ENVIADA))
-                .thenReturn(Optional.of(sugerenciaAntigua));
+        when(repo.existsByVendedorIdAndFechaEnvioAfter(eq(1), any()))
+                .thenAnswer(inv -> sugerenciaAntigua.getFechaEnvio().isAfter(inv.getArgument(1)));
         when(zonaRepo.findZonasReasignacionDisponibles(LAT, LNG))
                 .thenReturn(List.of(zona));
-        when(ubicacionRepo.findByVendedorIdAndActivoTrue(1))
+        when(ubicacionRepo.findFirstByVendedorIdAndActivoTrueOrderByTimestampDesc(1))
                 .thenReturn(Optional.of(ubicacion));
         when(repo.save(any())).thenReturn(sugerencia);
 
@@ -204,8 +205,8 @@ class SugerenciaDeReasignacionServiceTest {
     @DisplayName("No envía sugerencia si no hay zonas disponibles")
     void evaluar_sinZonasDisponibles_noEnvia() {
         when(vendedorRepo.findById(1)).thenReturn(Optional.of(vendedorCarrito));
-        when(repo.findTopByVendedorIdAndEstadoOrderByFechaEnvioDesc(1, EstadoSugerencia.ENVIADA))
-                .thenReturn(Optional.empty());
+        when(repo.existsByVendedorIdAndFechaEnvioAfter(eq(1), any()))
+                .thenReturn(false);
         when(zonaRepo.findZonasReasignacionDisponibles(LAT, LNG))
                 .thenReturn(List.of());
 
@@ -221,11 +222,11 @@ class SugerenciaDeReasignacionServiceTest {
         vendedorCarrito.setFcmToken(null);
 
         when(vendedorRepo.findById(1)).thenReturn(Optional.of(vendedorCarrito));
-        when(repo.findTopByVendedorIdAndEstadoOrderByFechaEnvioDesc(1, EstadoSugerencia.ENVIADA))
-                .thenReturn(Optional.empty());
+        when(repo.existsByVendedorIdAndFechaEnvioAfter(eq(1), any()))
+                .thenReturn(false);
         when(zonaRepo.findZonasReasignacionDisponibles(LAT, LNG))
                 .thenReturn(List.of(zona));
-        when(ubicacionRepo.findByVendedorIdAndActivoTrue(1))
+        when(ubicacionRepo.findFirstByVendedorIdAndActivoTrueOrderByTimestampDesc(1))
                 .thenReturn(Optional.of(ubicacion));
         when(repo.save(any())).thenReturn(sugerencia);
 
@@ -327,10 +328,11 @@ class SugerenciaDeReasignacionServiceTest {
     @Test
     @DisplayName("Lista el historial de sugerencias del vendedor correctamente")
     void listar_exitoso() {
-        Page<SugerenciaReasignacion> page = new PageImpl<>(List.of(sugerencia));
+        SugerenciaProjection proyeccion = mock(SugerenciaProjection.class);
+        Page<SugerenciaProjection> page = new PageImpl<>(List.of(proyeccion));
         when(repo.findByVendedorIdOrderByFechaEnvioDesc(eq(1), any(Pageable.class)))
                 .thenReturn(page);
-        when(mapper.toResponseDTO(sugerencia)).thenReturn(responseDTO);
+        when(mapper.desdeProyeccion(proyeccion)).thenReturn(responseDTO);
 
         PaginaResponseDTO<SugerenciaResponseDTO> resultado = sugerenciaService.listarPorVendedor(1, 0, 10);
 
@@ -342,7 +344,7 @@ class SugerenciaDeReasignacionServiceTest {
     @Test
     @DisplayName("Devuelve lista vacía si el vendedor no tiene sugerencias")
     void listar_listaVacia() {
-        Page<SugerenciaReasignacion> page = new PageImpl<>(List.of());
+        Page<SugerenciaProjection> page = new PageImpl<>(List.of());
         when(repo.findByVendedorIdOrderByFechaEnvioDesc(eq(1), any(Pageable.class)))
                 .thenReturn(page);
 

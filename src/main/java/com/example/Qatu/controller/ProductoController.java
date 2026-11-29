@@ -2,6 +2,7 @@ package com.example.Qatu.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,6 +18,7 @@ import com.example.Qatu.dto.PaginaResponseDTO;
 import com.example.Qatu.dto.ProductoRegisterDTO;
 import com.example.Qatu.dto.ProductoResponseDTO;
 import com.example.Qatu.dto.ProductoUpdateDTO;
+import com.example.Qatu.security.CustomUserDetails;
 import com.example.Qatu.security.JwtTokenUtil;
 import com.example.Qatu.service.impl.ProductoService;
 
@@ -35,11 +37,13 @@ public class ProductoController {
     @GetMapping("/{id}/productos")
     public ResponseEntity<PaginaResponseDTO<ProductoResponseDTO>> listarProductos(
             @PathVariable Integer id,
+            @AuthenticationPrincipal CustomUserDetails usuario,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "10") int tamanio) {
 
+        boolean accesoCompleto = usuario != null && usuario.tieneAccesoCompletoA(id);
         return ResponseEntity.ok(
-                productoService.listarProductosActivos(id, pagina, tamanio));
+                productoService.listarProductosActivos(id, accesoCompleto, pagina, tamanio));
     }
 
     // POST /api/vendedores/mis-productos — solo VENDEDOR

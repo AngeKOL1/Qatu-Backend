@@ -30,7 +30,10 @@ import com.example.Qatu.models.Vendedor;
 import com.example.Qatu.models.enums.EstadoVendedor;
 import com.example.Qatu.repository.AdministradorRepo;
 import com.example.Qatu.repository.ReporteRepo;
+import com.example.Qatu.repository.UbicacionRepo;
 import com.example.Qatu.repository.VendedorRepo;
+import com.example.Qatu.repository.projection.ReporteProjection;
+import com.example.Qatu.repository.projection.VendedorProjection;
 import com.example.Qatu.service.impl.AdministradorService;
 import com.example.Qatu.service.impl.WebSocketService;
 
@@ -49,6 +52,12 @@ class AdministradorServiceTest {
     private WebSocketService webSocketService;
     @Mock
     private AdministradorRepo repo;
+    @Mock
+    private UbicacionRepo ubicacionRepo;
+    @Mock
+    private VendedorProjection vendedorListado;
+    @Mock
+    private ReporteProjection reporteListado;
 
     @InjectMocks
     private AdministradorService administradorService;
@@ -89,10 +98,10 @@ class AdministradorServiceTest {
     @Test
     @DisplayName("Lista vendedores filtrando por estado PENDIENTE")
     void listarVendedores_conEstado() {
-        Page<Vendedor> page = new PageImpl<>(List.of(vendedor));
-        when(vendedorRepo.findByEstado(eq(EstadoVendedor.PENDIENTE), any(Pageable.class)))
+        Page<VendedorProjection> page = new PageImpl<>(List.of(vendedorListado));
+        when(vendedorRepo.findListadoByEstado(eq(EstadoVendedor.PENDIENTE), any(Pageable.class)))
                 .thenReturn(page);
-        when(vendedorMapper.toResponseDTO(vendedor)).thenReturn(vendedorResponseDTO);
+        when(vendedorMapper.desdeProyeccion(vendedorListado)).thenReturn(vendedorResponseDTO);
 
         PaginaResponseDTO<VendedorResponseDTO> resultado = administradorService
                 .listarVendedores(EstadoVendedor.PENDIENTE, 0, 20);
@@ -100,28 +109,28 @@ class AdministradorServiceTest {
         assertEquals(1, resultado.getContenido().size());
         assertEquals("Carlos Quispe", resultado.getContenido().get(0).getNombre());
         verify(vendedorRepo, times(1))
-                .findByEstado(eq(EstadoVendedor.PENDIENTE), any(Pageable.class));
+                .findListadoByEstado(eq(EstadoVendedor.PENDIENTE), any(Pageable.class));
     }
 
     @Test
     @DisplayName("Lista todos los vendedores cuando el estado es null")
     void listarVendedores_sinEstado() {
-        Page<Vendedor> page = new PageImpl<>(List.of(vendedor));
-        when(vendedorRepo.findAll(any(Pageable.class))).thenReturn(page);
-        when(vendedorMapper.toResponseDTO(vendedor)).thenReturn(vendedorResponseDTO);
+        Page<VendedorProjection> page = new PageImpl<>(List.of(vendedorListado));
+        when(vendedorRepo.findListado(any(Pageable.class))).thenReturn(page);
+        when(vendedorMapper.desdeProyeccion(vendedorListado)).thenReturn(vendedorResponseDTO);
 
         PaginaResponseDTO<VendedorResponseDTO> resultado = administradorService.listarVendedores(null, 0, 20);
 
         assertEquals(1, resultado.getContenido().size());
-        verify(vendedorRepo, times(1)).findAll(any(Pageable.class));
-        verify(vendedorRepo, never()).findByEstado(any(), any(Pageable.class));
+        verify(vendedorRepo, times(1)).findListado(any(Pageable.class));
+        verify(vendedorRepo, never()).findListadoByEstado(any(), any(Pageable.class));
     }
 
     @Test
     @DisplayName("Devuelve lista vacía si no hay vendedores con ese estado")
     void listarVendedores_listaVacia() {
-        Page<Vendedor> page = new PageImpl<>(List.of());
-        when(vendedorRepo.findByEstado(eq(EstadoVendedor.SUSPENDIDO), any(Pageable.class)))
+        Page<VendedorProjection> page = new PageImpl<>(List.of());
+        when(vendedorRepo.findListadoByEstado(eq(EstadoVendedor.SUSPENDIDO), any(Pageable.class)))
                 .thenReturn(page);
 
         PaginaResponseDTO<VendedorResponseDTO> resultado = administradorService
@@ -166,6 +175,8 @@ class AdministradorServiceTest {
         assertFalse(vendedor.getVisible());
         // Debe emitir WebSocket para sacar el pin del mapa
         verify(webSocketService, times(1)).emitirVendedorInactivo(1);
+        // Y dejar de ocupar un cupo en las zonas
+        verify(ubicacionRepo, times(1)).desactivarPorVendedor(1);
     }
 
     @Test
@@ -216,38 +227,38 @@ class AdministradorServiceTest {
     @Test
     @DisplayName("Lista reportes filtrando por estado ABIERTO")
     void listarReportes_conEstado() {
-        Page<Reporte> page = new PageImpl<>(List.of(reporte));
-        when(reporteRepo.findByEstado(eq("ABIERTO"), any(Pageable.class)))
+        Page<ReporteProjection> page = new PageImpl<>(List.of(reporteListado));
+        when(reporteRepo.findListadoByEstado(eq("ABIERTO"), any(Pageable.class)))
                 .thenReturn(page);
-        when(reporteMapper.toResponseDTO(reporte)).thenReturn(reporteResponseDTO);
+        when(reporteMapper.desdeProyeccion(reporteListado)).thenReturn(reporteResponseDTO);
 
         PaginaResponseDTO<ReporteResponseDTO> resultado = administradorService.listarReportes("ABIERTO", 0, 20);
 
         assertEquals(1, resultado.getContenido().size());
         assertEquals("ABIERTO", resultado.getContenido().get(0).getEstado());
         verify(reporteRepo, times(1))
-                .findByEstado(eq("ABIERTO"), any(Pageable.class));
+                .findListadoByEstado(eq("ABIERTO"), any(Pageable.class));
     }
 
     @Test
     @DisplayName("Lista todos los reportes cuando el estado es null")
     void listarReportes_sinEstado() {
-        Page<Reporte> page = new PageImpl<>(List.of(reporte));
-        when(reporteRepo.findAll(any(Pageable.class))).thenReturn(page);
-        when(reporteMapper.toResponseDTO(reporte)).thenReturn(reporteResponseDTO);
+        Page<ReporteProjection> page = new PageImpl<>(List.of(reporteListado));
+        when(reporteRepo.findListado(any(Pageable.class))).thenReturn(page);
+        when(reporteMapper.desdeProyeccion(reporteListado)).thenReturn(reporteResponseDTO);
 
         PaginaResponseDTO<ReporteResponseDTO> resultado = administradorService.listarReportes(null, 0, 20);
 
         assertEquals(1, resultado.getContenido().size());
-        verify(reporteRepo, times(1)).findAll(any(Pageable.class));
-        verify(reporteRepo, never()).findByEstado(any(), any(Pageable.class));
+        verify(reporteRepo, times(1)).findListado(any(Pageable.class));
+        verify(reporteRepo, never()).findListadoByEstado(any(), any(Pageable.class));
     }
 
     @Test
     @DisplayName("Devuelve lista vacía si no hay reportes con ese estado")
     void listarReportes_listaVacia() {
-        Page<Reporte> page = new PageImpl<>(List.of());
-        when(reporteRepo.findByEstado(eq("CERRADO"), any(Pageable.class)))
+        Page<ReporteProjection> page = new PageImpl<>(List.of());
+        when(reporteRepo.findListadoByEstado(eq("CERRADO"), any(Pageable.class)))
                 .thenReturn(page);
 
         PaginaResponseDTO<ReporteResponseDTO> resultado = administradorService.listarReportes("CERRADO", 0, 20);

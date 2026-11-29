@@ -122,6 +122,11 @@ public class JwtTokenUtil implements Serializable {
         }
     }
 
+    // Obtiene el rol con el que se emitió el token
+    public String getRolFromToken(String token) {
+        return getClaimFromToken(token, claims -> claims.get("role", String.class));
+    }
+
     // 🆔 Obtiene el ID del usuario desde el token
     public Integer getIdUsuarioFromToken(String token) {
         Claims claims = getAllClaimsFromToken(token);

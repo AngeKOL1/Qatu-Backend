@@ -2,6 +2,7 @@ package com.example.Qatu.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 import java.util.List;
@@ -103,20 +104,20 @@ class ZonaServiceTest {
     @Test
     @DisplayName("Lista todas las zonas activas correctamente")
     void listarZonasActivas_exitoso() {
-        when(repo.findByActivaTrue()).thenReturn(List.of(zona));
+        when(repo.findVigentes(any())).thenReturn(List.of(zona));
         when(mapper.toResponseDTO(zona)).thenReturn(responseDTO);
 
         List<ZonaResponseDTO> resultado = zonaService.listarZonasActivas();
 
         assertEquals(1, resultado.size());
         assertEquals("Zona restringida entrada", resultado.get(0).getNombre());
-        verify(repo, times(1)).findByActivaTrue();
+        verify(repo, times(1)).findVigentes(any());
     }
 
     @Test
     @DisplayName("Devuelve lista vacía si no hay zonas activas")
     void listarZonasActivas_listaVacia() {
-        when(repo.findByActivaTrue()).thenReturn(List.of());
+        when(repo.findVigentes(any())).thenReturn(List.of());
 
         List<ZonaResponseDTO> resultado = zonaService.listarZonasActivas();
 
@@ -128,7 +129,7 @@ class ZonaServiceTest {
     @Test
     @DisplayName("Lista zonas activas filtrando por tipo RESTRINGIDA")
     void listarPorTipo_restringida() {
-        when(repo.findByTipoZonaAndActivaTrue(TipoZona.RESTRINGIDA))
+        when(repo.findVigentesByTipo(eq(TipoZona.RESTRINGIDA), any()))
             .thenReturn(List.of(zona));
         when(mapper.toResponseDTO(zona)).thenReturn(responseDTO);
 
@@ -137,7 +138,7 @@ class ZonaServiceTest {
 
         assertEquals(1, resultado.size());
         assertEquals("RESTRINGIDA", resultado.get(0).getTipoZona());
-        verify(repo, times(1)).findByTipoZonaAndActivaTrue(TipoZona.RESTRINGIDA);
+        verify(repo, times(1)).findVigentesByTipo(eq(TipoZona.RESTRINGIDA), any());
     }
 
     @Test
@@ -156,7 +157,7 @@ class ZonaServiceTest {
         responseDTOReasig.setId(2);
         responseDTOReasig.setTipoZona("REASIGNACION");
 
-        when(repo.findByTipoZonaAndActivaTrue(TipoZona.REASIGNACION))
+        when(repo.findVigentesByTipo(eq(TipoZona.REASIGNACION), any()))
             .thenReturn(List.of(zonaReasig));
         when(mapper.toResponseDTO(zonaReasig)).thenReturn(responseDTOReasig);
 
@@ -170,7 +171,7 @@ class ZonaServiceTest {
     @Test
     @DisplayName("Devuelve lista vacía si no hay zonas del tipo solicitado")
     void listarPorTipo_listaVacia() {
-        when(repo.findByTipoZonaAndActivaTrue(TipoZona.REASIGNACION))
+        when(repo.findVigentesByTipo(eq(TipoZona.REASIGNACION), any()))
             .thenReturn(List.of());
 
         List<ZonaResponseDTO> resultado =
@@ -335,8 +336,8 @@ class ZonaServiceTest {
 
         zonaService.desactivarZona(1);
 
-        // Después de desactivar, findByActivaTrue no la devuelve
-        when(repo.findByActivaTrue()).thenReturn(List.of());
+        // Después de desactivar, findVigentes no la devuelve
+        when(repo.findVigentes(any())).thenReturn(List.of());
 
         List<ZonaResponseDTO> resultado = zonaService.listarZonasActivas();
 

@@ -5,6 +5,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import com.example.Qatu.dto.LoginRequestDTO;
@@ -18,13 +19,13 @@ public class AuthService {
 
     private final AuthenticationManager authenticationManager;
     private final JwtTokenUtil jwtTokenUtil;
-    private final JwtUserDetailsService jwtUserDetailsService;
 
     public LoginResponseDTO autenticar(LoginRequestDTO dto) {
 
         // 1. Autenticar credenciales
+        Authentication autenticacion;
         try {
-            authenticationManager.authenticate(
+            autenticacion = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(dto.getEmail(), dto.getPassword())
             );
         } catch (DisabledException e) {
@@ -33,9 +34,8 @@ public class AuthService {
             throw new InvalidCredentialsException("Credenciales inválidas");
         }
 
-        // 2. Cargar el usuario desde la tabla correcta
-        CustomUserDetails userDetails = (CustomUserDetails) 
-            jwtUserDetailsService.loadUserByUsername(dto.getEmail());
+        // 2. Usar la misma cuenta que se acaba de autenticar, sin volver a buscarla
+        CustomUserDetails userDetails = (CustomUserDetails) autenticacion.getPrincipal();
 
         // 3. Generar token con id incluido
         String token = jwtTokenUtil.generateToken(userDetails, userDetails.getId());

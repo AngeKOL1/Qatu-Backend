@@ -2,7 +2,6 @@ package com.example.Qatu.service.impl;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import com.example.Qatu.dto.PaginaResponseDTO;
@@ -15,6 +14,7 @@ import com.example.Qatu.models.Vendedor;
 import com.example.Qatu.models.enums.EstadoVendedor;
 import com.example.Qatu.repository.ReporteRepo;
 import com.example.Qatu.repository.VendedorRepo;
+import com.example.Qatu.repository.projection.ReporteProjection;
 import com.example.Qatu.service.IReporteService;
 import com.example.Qatu.util.PaginacionUtils;
 
@@ -60,13 +60,12 @@ public class ReporteService extends GenericService<Reporte, Integer> implements 
     public PaginaResponseDTO<ReporteResponseDTO> listarMisReportes(
             Integer vendedorId, int pagina, int tamanio) {
 
-        Pageable pageable = PaginacionUtils.crearPageable(pagina, tamanio,
-                Sort.by("createdAt").descending());
+        Pageable pageable = PaginacionUtils.crearPageable(pagina, tamanio);
 
-        Page<Reporte> page = repo.findByVendedorId(vendedorId, pageable);
+        Page<ReporteProjection> page = repo.findListadoByVendedorId(vendedorId, pageable);
 
         return PaginacionUtils.construir(
-                page.map(reporteMapper::toResponseDTO));
+                page.map(reporteMapper::desdeProyeccion));
     }
 
 }

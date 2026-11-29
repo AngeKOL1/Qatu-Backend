@@ -9,6 +9,8 @@ import com.example.Qatu.dto.VendedorPublicoDTO;
 import com.example.Qatu.dto.VendedorRegisterDTO;
 import com.example.Qatu.dto.VendedorResponseDTO;
 import com.example.Qatu.models.Vendedor;
+import com.example.Qatu.repository.projection.VendedorMapaProjection;
+import com.example.Qatu.repository.projection.VendedorProjection;
 
 @Mapper(componentModel = "spring")
 public interface VendedorMapper {
@@ -37,16 +39,15 @@ public interface VendedorMapper {
     @Mapping(target = "estado", source = "estado")
     VendedorResponseDTO toResponseDTO(Vendedor vendedor);
 
+    VendedorResponseDTO desdeProyeccion(VendedorProjection proyeccion);
+
     // Versión pública: sin email, teléfono ni estado
     @Mapping(source = "categoria.nombre", target = "nombreCategoria")
     VendedorPublicoDTO toPublicoDTO(Vendedor vendedor);
 
-    @Mapping(target = "nombreNegocio", source = "nombre")
-    @Mapping(target = "categoria", source = "categoria.nombre")
-    @Mapping(target = "movilidad", source = "tipoMovilidad")
     @Mapping(target = "lat", ignore = true) // se asigna en el service
     @Mapping(target = "lng", ignore = true) // se asigna en el service
-    VendedorMapaDTO toMapaDTO(Vendedor vendedor);
+    VendedorMapaDTO toMapaDTO(VendedorMapaProjection proyeccion);
 
     @Mapping(target = "nombreNegocio", source = "nombre")
     @Mapping(target = "categoria", source = "categoria.nombre")

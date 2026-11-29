@@ -30,6 +30,7 @@ import com.example.Qatu.models.Vendedor;
 import com.example.Qatu.models.enums.EstadoVendedor;
 import com.example.Qatu.repository.ProductoRepo;
 import com.example.Qatu.repository.VendedorRepo;
+import com.example.Qatu.repository.projection.ProductoProjection;
 import com.example.Qatu.service.impl.ProductoService;
 
 @ExtendWith(MockitoExtension.class)
@@ -41,6 +42,8 @@ class ProductoServiceTest {
     private VendedorRepo vendedorRepo;
     @Mock
     private ProductoMapper productoMapper;
+    @Mock
+    private ProductoProjection productoListado;
 
     @InjectMocks
     private ProductoService productoService;
@@ -92,27 +95,27 @@ class ProductoServiceTest {
     @Test
     @DisplayName("Lista productos activos de un vendedor correctamente")
     void listarProductos_exitoso() {
-        Page<Producto> page = new PageImpl<>(List.of(producto));
-        when(productoRepo.findByVendedorIdAndActivoTrue(eq(1), any(Pageable.class)))
+        Page<ProductoProjection> page = new PageImpl<>(List.of(productoListado));
+        when(productoRepo.findCatalogoPublico(eq(1), any(Pageable.class)))
                 .thenReturn(page);
-        when(productoMapper.toResponseDTO(producto)).thenReturn(responseDTO);
+        when(productoMapper.desdeProyeccion(productoListado)).thenReturn(responseDTO);
 
-        PaginaResponseDTO<ProductoResponseDTO> resultado = productoService.listarProductosActivos(1, 0, 10);
+        PaginaResponseDTO<ProductoResponseDTO> resultado = productoService.listarProductosActivos(1, false, 0, 10);
 
         assertEquals(1, resultado.getContenido().size());
         assertEquals("Jugo de maracuyá", resultado.getContenido().get(0).getNombre());
         verify(productoRepo, times(1))
-                .findByVendedorIdAndActivoTrue(eq(1), any(Pageable.class));
+                .findCatalogoPublico(eq(1), any(Pageable.class));
     }
 
     @Test
     @DisplayName("Devuelve lista vacía si el vendedor no tiene productos activos")
     void listarProductos_listaVacia() {
-        Page<Producto> page = new PageImpl<>(List.of());
-        when(productoRepo.findByVendedorIdAndActivoTrue(eq(1), any(Pageable.class)))
+        Page<ProductoProjection> page = new PageImpl<>(List.of());
+        when(productoRepo.findCatalogoPublico(eq(1), any(Pageable.class)))
                 .thenReturn(page);
 
-        PaginaResponseDTO<ProductoResponseDTO> resultado = productoService.listarProductosActivos(1, 0, 10);
+        PaginaResponseDTO<ProductoResponseDTO> resultado = productoService.listarProductosActivos(1, false, 0, 10);
 
         assertTrue(resultado.getContenido().isEmpty());
     }
@@ -120,15 +123,15 @@ class ProductoServiceTest {
     @Test
     @DisplayName("No devuelve productos inactivos en el listado público")
     void listarProductos_noDevuelveInactivos() {
-        Page<Producto> page = new PageImpl<>(List.of(producto));
-        when(productoRepo.findByVendedorIdAndActivoTrue(eq(1), any(Pageable.class)))
+        Page<ProductoProjection> page = new PageImpl<>(List.of(productoListado));
+        when(productoRepo.findCatalogoPublico(eq(1), any(Pageable.class)))
                 .thenReturn(page);
-        when(productoMapper.toResponseDTO(producto)).thenReturn(responseDTO);
+        when(productoMapper.desdeProyeccion(productoListado)).thenReturn(responseDTO);
 
-        PaginaResponseDTO<ProductoResponseDTO> resultado = productoService.listarProductosActivos(1, 0, 10);
+        PaginaResponseDTO<ProductoResponseDTO> resultado = productoService.listarProductosActivos(1, false, 0, 10);
 
         assertEquals(1, resultado.getContenido().size());
-        verify(productoRepo, never()).findByVendedorId(any());
+        verify(productoRepo, never()).findCatalogo(any(), any());
     }
 
     // ══ crearProducto ═════════════════════════════════════════════════════════
@@ -314,11 +317,11 @@ class ProductoServiceTest {
 
         productoService.eliminarProducto(1, 1);
 
-        Page<Producto> pageVacia = new PageImpl<>(List.of());
-        when(productoRepo.findByVendedorIdAndActivoTrue(eq(1), any(Pageable.class)))
+        Page<ProductoProjection> pageVacia = new PageImpl<>(List.of());
+        when(productoRepo.findCatalogoPublico(eq(1), any(Pageable.class)))
                 .thenReturn(pageVacia);
 
-        PaginaResponseDTO<ProductoResponseDTO> resultado = productoService.listarProductosActivos(1, 0, 10);
+        PaginaResponseDTO<ProductoResponseDTO> resultado = productoService.listarProductosActivos(1, false, 0, 10);
 
         assertTrue(resultado.getContenido().isEmpty());
     }

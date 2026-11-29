@@ -27,4 +27,11 @@ public class CustomUserDetails extends User {
         this.nombre = nombre;
         this.rol = rol;
     }
+
+    // El admin y el propio vendedor ven todos los datos de ese vendedor.
+    // Se comprueba también el rol: un observador puede tener el mismo id.
+    public boolean tieneAccesoCompletoA(Integer vendedorId) {
+        return "ADMIN".equals(rol)
+                || ("VENDEDOR".equals(rol) && id.equals(vendedorId));
+    }
 }

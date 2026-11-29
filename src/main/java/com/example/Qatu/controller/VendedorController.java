@@ -36,11 +36,7 @@ public class VendedorController {
 
     @GetMapping
     public ResponseEntity<List<VendedorResponseDTO>> listar() {
-        List<VendedorResponseDTO> vendedores = vendedorService.findAll()
-                .stream()
-                .map(mapper::toResponseDTO)
-                .toList();
-        return ResponseEntity.ok(vendedores);
+        return ResponseEntity.ok(vendedorService.listarTodos());
     }
 
     // GET /api/vendedores/{id}
@@ -49,7 +45,7 @@ public class VendedorController {
             @PathVariable Integer id,
             @AuthenticationPrincipal CustomUserDetails usuario) {
         // El admin y el propio vendedor ven todo; los demás, solo los datos públicos
-        if (tieneAccesoCompleto(id, usuario)) {
+        if (usuario != null && usuario.tieneAccesoCompletoA(id)) {
             return ResponseEntity.ok(mapper.toResponseDTO(vendedorService.findById(id)));
         }
         return ResponseEntity.ok(vendedorService.obtenerPublico(id));
@@ -82,16 +78,7 @@ public class VendedorController {
     public ResponseEntity<VendedorPerfilDTO> obtenerPerfil(
             @PathVariable Integer id,
             @AuthenticationPrincipal CustomUserDetails usuario) {
-        return ResponseEntity.ok(
-                vendedorService.obtenerPerfil(id, tieneAccesoCompleto(id, usuario)));
-    }
-
-    // Se comprueba también el rol: un observador puede tener el mismo id que un vendedor
-    private boolean tieneAccesoCompleto(Integer vendedorId, CustomUserDetails usuario) {
-        if (usuario == null) {
-            return false;
-        }
-        return "ADMIN".equals(usuario.getRol())
-                || ("VENDEDOR".equals(usuario.getRol()) && vendedorId.equals(usuario.getId()));
+        boolean accesoCompleto = usuario != null && usuario.tieneAccesoCompletoA(id);
+        return ResponseEntity.ok(vendedorService.obtenerPerfil(id, accesoCompleto));
     }
 }

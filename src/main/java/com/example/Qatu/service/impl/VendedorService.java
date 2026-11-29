@@ -1,9 +1,10 @@
 package com.example.Qatu.service.impl;
 
+import java.util.List;
+
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -22,6 +23,7 @@ import com.example.Qatu.models.enums.EstadoVendedor;
 import com.example.Qatu.repository.CategoriaRepo;
 import com.example.Qatu.repository.UbicacionRepo;
 import com.example.Qatu.repository.VendedorRepo;
+import com.example.Qatu.repository.projection.VendedorMapaProjection;
 import com.example.Qatu.service.IVendedorService;
 import com.example.Qatu.util.GeoUtils;
 import com.example.Qatu.util.PaginacionUtils;
@@ -109,16 +111,21 @@ public class VendedorService extends GenericService<Vendedor, Integer> implement
     public PaginaResponseDTO<VendedorMapaDTO> listarVendedoresActivosEnMapa(
             String categoria, int pagina, int tamanio) {
 
-        // Orden fijo para que las páginas no repitan ni omitan vendedores
-        Pageable pageable = PaginacionUtils.crearPageable(pagina, tamanio, Sort.by("id"));
+        Pageable pageable = PaginacionUtils.crearPageable(pagina, tamanio);
 
-        // El filtro va en la consulta para que los totales sean correctos
-        Page<Vendedor> page = categoria == null || categoria.isBlank()
-                ? repo.findByEstadoAndVisibleTrue(EstadoVendedor.ACTIVO, pageable)
-                : repo.findByEstadoAndVisibleTrueAndCategoria_NombreIgnoreCase(
-                        EstadoVendedor.ACTIVO, categoria, pageable);
+        // Una sola consulta trae también la categoría y la ubicación
+        Page<VendedorMapaProjection> page = categoria == null || categoria.isBlank()
+                ? repo.findEnMapa(pageable)
+                : repo.findEnMapaByCategoria(categoria, pageable);
 
         return PaginacionUtils.construir(page.map(this::toMapaDTOConUbicacion));
+    }
+
+    @Override
+    public List<VendedorResponseDTO> listarTodos() {
+        return repo.findListado().stream()
+                .map(mapper::desdeProyeccion)
+                .toList();
     }
 
     @Override
@@ -134,15 +141,10 @@ public class VendedorService extends GenericService<Vendedor, Integer> implement
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    private VendedorMapaDTO toMapaDTOConUbicacion(Vendedor v) {
+    private VendedorMapaDTO toMapaDTOConUbicacion(VendedorMapaProjection v) {
         VendedorMapaDTO dto = mapper.toMapaDTO(v);
-
-        ubicacionRepo.findByVendedorIdAndActivoTrue(v.getId())
-                .ifPresent(u -> {
-                    dto.setLat(GeoUtils.getLat(u.getCoordenada()));
-                    dto.setLng(GeoUtils.getLng(u.getCoordenada()));
-                });
-
+        dto.setLat(GeoUtils.getLat(v.getCoordenada()));
+        dto.setLng(GeoUtils.getLng(v.getCoordenada()));
         return dto;
     }
 
@@ -151,7 +153,7 @@ public class VendedorService extends GenericService<Vendedor, Integer> implement
 
         // Si el vendedor está oculto, su ubicación no se muestra a otros usuarios
         if (accesoCompleto || Boolean.TRUE.equals(v.getVisible())) {
-            ubicacionRepo.findByVendedorIdAndActivoTrue(v.getId())
+            ubicacionRepo.findFirstByVendedorIdAndActivoTrueOrderByTimestampDesc(v.getId())
                     .ifPresent(u -> {
                         dto.setLat(GeoUtils.getLat(u.getCoordenada()));
                         dto.setLng(GeoUtils.getLng(u.getCoordenada()));

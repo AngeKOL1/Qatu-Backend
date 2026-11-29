@@ -1,7 +1,6 @@
 package com.example.Qatu.security;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -12,8 +11,10 @@ import com.example.Qatu.models.enums.EstadoObservador;
 import com.example.Qatu.repository.VendedorRepo;
 import com.example.Qatu.repository.UsuarioObservadorRepo;
 import com.example.Qatu.repository.AdministradorRepo;
+import com.example.Qatu.repository.projection.CuentaProjection;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -23,59 +24,61 @@ public class JwtUserDetailsService implements UserDetailsService {
     private final UsuarioObservadorRepo observadorRepo;
     private final AdministradorRepo adminRepo;
 
+    // Para el login: todavía no se conoce el rol
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
+        return buscarVendedor(email)
+                .or(() -> buscarObservador(email))
+                .or(() -> buscarAdministrador(email))
+                .orElseThrow(() ->
+                        new UsernameNotFoundException("Usuario no encontrado: " + email));
+    }
 
-        // 1. Buscar en vendedores
-        var vendedor = vendedorRepo.findByEmail(email);
-        if (vendedor.isPresent()) {
-            List<GrantedAuthority> authorities = List.of(
-                new SimpleGrantedAuthority("VENDEDOR")
-            );
-            return new CustomUserDetails(
-                vendedor.get().getId(),
-                vendedor.get().getEmail(),
-                vendedor.get().getPassword(),
-                vendedor.get().getNombre(),
-                "VENDEDOR",
-                authorities
-            );
+    // Para cada petición: busca solo en la tabla del rol del token
+    // y exige que el id sea el de esa misma cuenta
+    public Optional<CustomUserDetails> buscarCuentaDelToken(
+            String email, String rol, Integer id) {
+
+        if (email == null || rol == null || id == null) {
+            return Optional.empty();
         }
 
-        // 2. Buscar en usuarios observadores
-        var observador = observadorRepo.findByEmail(email);
-        if (observador.isPresent()) {
-            List<GrantedAuthority> authorities = List.of(
-                new SimpleGrantedAuthority("USUARIO_OBSERVADOR")
-            );
-            return new CustomUserDetails(
-                observador.get().getId(),
-                observador.get().getEmail(),
-                observador.get().getPassword(),
-                observador.get().getNombre(),
-                "USUARIO_OBSERVADOR",
-                observador.get().getEstado() != EstadoObservador.BLOQUEADO,
-                authorities
-            );
-        }
+        Optional<CustomUserDetails> cuenta = switch (rol) {
+            case "VENDEDOR" -> buscarVendedor(email);
+            case "USUARIO_OBSERVADOR" -> buscarObservador(email);
+            case "ADMIN" -> buscarAdministrador(email);
+            default -> Optional.empty();
+        };
 
-        // 3. Buscar en administradores
-        var admin = adminRepo.findByEmail(email);
-        if (admin.isPresent()) {
-            List<GrantedAuthority> authorities = List.of(
-                new SimpleGrantedAuthority("ADMIN")
-            );
-            return new CustomUserDetails(
-                admin.get().getId(),
-                admin.get().getEmail(),
-                admin.get().getPassword(),
-                admin.get().getNombre(),
-                "ADMIN",
-                authorities
-            );
-        }
+        return cuenta.filter(c -> id.equals(c.getId()));
+    }
 
-        // 4. No encontrado en ninguna tabla
-        throw new UsernameNotFoundException("Usuario no encontrado: " + email);
+    // ── Búsqueda por tabla ────────────────────────────────────────────────────
+
+    private Optional<CustomUserDetails> buscarVendedor(String email) {
+        return vendedorRepo.findCuentaByEmail(email)
+                .map(c -> crear(c, "VENDEDOR", true));
+    }
+
+    private Optional<CustomUserDetails> buscarObservador(String email) {
+        return observadorRepo.findCuentaByEmail(email)
+                .map(c -> crear(c, "USUARIO_OBSERVADOR",
+                        c.getEstado() != EstadoObservador.BLOQUEADO));
+    }
+
+    private Optional<CustomUserDetails> buscarAdministrador(String email) {
+        return adminRepo.findCuentaByEmail(email)
+                .map(c -> crear(c, "ADMIN", true));
+    }
+
+    private CustomUserDetails crear(CuentaProjection cuenta, String rol, boolean habilitado) {
+        return new CustomUserDetails(
+                cuenta.getId(),
+                cuenta.getEmail(),
+                cuenta.getPassword(),
+                cuenta.getNombre(),
+                rol,
+                habilitado,
+                List.of(new SimpleGrantedAuthority(rol)));
     }
 }
