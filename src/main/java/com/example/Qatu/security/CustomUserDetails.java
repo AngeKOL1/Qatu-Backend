@@ -15,7 +15,14 @@ public class CustomUserDetails extends User {
     public CustomUserDetails(Integer id, String username, String password,
                              String nombre, String rol,
                              Collection<? extends GrantedAuthority> authorities) {
-        super(username, password, authorities);
+        this(id, username, password, nombre, rol, true, authorities);
+    }
+
+    // habilitado = false impide iniciar sesión y usar tokens ya emitidos
+    public CustomUserDetails(Integer id, String username, String password,
+                             String nombre, String rol, boolean habilitado,
+                             Collection<? extends GrantedAuthority> authorities) {
+        super(username, password, habilitado, true, true, true, authorities);
         this.id = id;
         this.nombre = nombre;
         this.rol = rol;

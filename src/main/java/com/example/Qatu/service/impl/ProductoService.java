@@ -1,6 +1,5 @@
 package com.example.Qatu.service.impl;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -38,7 +37,7 @@ public class ProductoService extends GenericService<Producto, Integer> implement
     public PaginaResponseDTO<ProductoResponseDTO> listarProductosActivos(
             Integer vendedorId, int pagina, int tamanio) {
 
-        Pageable pageable = PageRequest.of(pagina, tamanio,
+        Pageable pageable = PaginacionUtils.crearPageable(pagina, tamanio,
                 Sort.by("fechaCreacion").descending());
 
         Page<Producto> page = repo

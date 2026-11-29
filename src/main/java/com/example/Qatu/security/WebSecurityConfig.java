@@ -31,6 +31,7 @@ import java.util.List;
 public class WebSecurityConfig {
 
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
+    private final JwtAccessDeniedHandler jwtAccessDeniedHandler;
     private final UserDetailsService jwtUserDetailsService;
     private final JwtRequestFilter jwtRequestFilter;
 
@@ -112,6 +113,8 @@ public class WebSecurityConfig {
 
 
                 
+                // El listado incluye email y teléfono
+                .requestMatchers("/api/vendedores").hasAuthority("ADMIN")
                 .requestMatchers("/api/vendedores/mi-**").hasAuthority("VENDEDOR")
                 .requestMatchers("/api/vendedores/{id}/perfil").authenticated()
 
@@ -132,7 +135,8 @@ public class WebSecurityConfig {
                 .anyRequest().authenticated()
             )
             .exceptionHandling(e ->
-                e.authenticationEntryPoint(jwtAuthenticationEntryPoint));
+                e.authenticationEntryPoint(jwtAuthenticationEntryPoint)
+                 .accessDeniedHandler(jwtAccessDeniedHandler));
 
         http.addFilterBefore(jwtRequestFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();

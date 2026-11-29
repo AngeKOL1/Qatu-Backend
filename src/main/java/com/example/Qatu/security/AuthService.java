@@ -9,6 +9,8 @@ import org.springframework.stereotype.Service;
 
 import com.example.Qatu.dto.LoginRequestDTO;
 import com.example.Qatu.dto.LoginResponseDTO;
+import com.example.Qatu.exception.InvalidCredentialsException;
+import com.example.Qatu.exception.UserDisabledException;
 
 @Service
 @RequiredArgsConstructor
@@ -26,9 +28,9 @@ public class AuthService {
                 new UsernamePasswordAuthenticationToken(dto.getEmail(), dto.getPassword())
             );
         } catch (DisabledException e) {
-            throw new RuntimeException("Usuario deshabilitado");
+            throw new UserDisabledException("Usuario deshabilitado");
         } catch (BadCredentialsException e) {
-            throw new RuntimeException("Credenciales inválidas");
+            throw new InvalidCredentialsException("Credenciales inválidas");
         }
 
         // 2. Cargar el usuario desde la tabla correcta
