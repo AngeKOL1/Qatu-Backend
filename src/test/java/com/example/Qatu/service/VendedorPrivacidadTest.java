@@ -38,6 +38,7 @@ class VendedorPrivacidadTest {
     @Mock private CategoriaRepo categoriaRepo;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private UbicacionRepo ubicacionRepo;
+    @Mock private IWebSoketSevice webSocketService;
 
     private VendedorService service;
     private Vendedor vendedor;
@@ -45,7 +46,7 @@ class VendedorPrivacidadTest {
     @BeforeEach
     void setUp() {
         service = new VendedorService(Mappers.getMapper(VendedorMapper.class),
-                repo, categoriaRepo, passwordEncoder, ubicacionRepo);
+                repo, categoriaRepo, passwordEncoder, ubicacionRepo, webSocketService);
 
         vendedor = new Vendedor();
         vendedor.setId(1);

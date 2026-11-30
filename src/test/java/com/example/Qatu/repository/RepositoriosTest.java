@@ -183,7 +183,7 @@ class RepositoriosTest {
     }
 
     private PaginaResponseDTO<VendedorMapaDTO> mapa(String categoria, int tamanio) {
-        return new VendedorService(vendedorMapper, vendedorRepo, null, null, ubicacionRepo)
+        return new VendedorService(vendedorMapper, vendedorRepo, null, null, ubicacionRepo, null)
                 .listarVendedoresActivosEnMapa(categoria, 0, tamanio);
     }
 

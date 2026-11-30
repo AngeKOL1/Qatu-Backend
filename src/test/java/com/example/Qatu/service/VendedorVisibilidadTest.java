@@ -35,6 +35,9 @@ class VendedorVisibilidadTest {
     @Mock
     private VendedorMapper mapper;
 
+    @Mock
+    private IWebSoketSevice webSocketService;
+
     @InjectMocks
     private VendedorService vendedorService;
 
@@ -62,6 +65,7 @@ class VendedorVisibilidadTest {
 
         assertTrue(vendedor.getVisible());
         verify(repo, times(1)).save(vendedor);
+        verify(webSocketService, never()).emitirVendedorInactivo(any());
     }
 
     // ── CASO 2: Desactivar visibilidad ────────────────────────────────────────
@@ -78,6 +82,8 @@ class VendedorVisibilidadTest {
 
         assertFalse(vendedor.getVisible());
         verify(repo, times(1)).save(vendedor);
+        // El pin se retira del mapa al momento
+        verify(webSocketService, times(1)).emitirVendedorInactivo(1);
     }
 
     // ── CASO 3: Cuenta pendiente no puede activarse ───────────────────────────

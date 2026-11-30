@@ -25,6 +25,7 @@ import com.example.Qatu.repository.UbicacionRepo;
 import com.example.Qatu.repository.VendedorRepo;
 import com.example.Qatu.repository.projection.VendedorMapaProjection;
 import com.example.Qatu.service.IVendedorService;
+import com.example.Qatu.service.IWebSoketSevice;
 import com.example.Qatu.util.GeoUtils;
 import com.example.Qatu.util.PaginacionUtils;
 
@@ -39,6 +40,7 @@ public class VendedorService extends GenericService<Vendedor, Integer> implement
     private final CategoriaRepo categoriaRepo;
     private final PasswordEncoder passwordEncoder;
     private final UbicacionRepo ubicacionRepo;
+    private final IWebSoketSevice webSocketService;
 
     @Override
     protected VendedorRepo getRepo() {
@@ -95,6 +97,11 @@ public class VendedorService extends GenericService<Vendedor, Integer> implement
 
         vendedor.setVisible(visible);
         Vendedor actualizado = repo.save(vendedor);
+
+        // Retira el pin del mapa en cuanto se oculta
+        if (!visible) {
+            webSocketService.emitirVendedorInactivo(vendedorId);
+        }
 
         return mapper.toResponseDTO(actualizado);
     }

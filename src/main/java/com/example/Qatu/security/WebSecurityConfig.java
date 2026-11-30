@@ -40,6 +40,12 @@ public class WebSecurityConfig {
     public static final String VENDEDOR = "VENDEDOR";
     public static final String USUARIO_OBSERVADOR = "USUARIO_OBSERVADOR";
 
+    // Los usan CORS y el WebSocket
+    public static final List<String> ORIGENES_PERMITIDOS = List.of(
+        "http://localhost:5173",  // panel web React
+        "http://localhost:3000"
+    );
+
     @Bean
     public AuthenticationManager authenticationManager(
             AuthenticationConfiguration config) throws Exception {
@@ -61,10 +67,7 @@ public class WebSecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowCredentials(true);
-        config.setAllowedOrigins(List.of(
-            "http://localhost:5173",  // panel web React
-            "http://localhost:3000"
-        ));
+        config.setAllowedOrigins(ORIGENES_PERMITIDOS);
         config.setAllowedHeaders(List.of("*"));
         config.setAllowedMethods(List.of("*"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
@@ -87,14 +90,14 @@ public class WebSecurityConfig {
             .authorizeHttpRequests(req -> req
 
                 // ── Públicas — registro y login ──────────────────────────
+                // El navegador no puede enviar Authorization al abrir el WebSocket:
+                // el token se exige en el CONNECT (StompSeguridadInterceptor)
                 .requestMatchers("/ws/mapa/**").permitAll()
                 .requestMatchers("/ws/mapa-native/**").permitAll()
 
                 .requestMatchers(HttpMethod.POST, "/api/auth/register/vendedor").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/register/observador").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/auth/test/hash").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/auth/test/ws").permitAll()
 
                 // Productos de vendedores
                 .requestMatchers(HttpMethod.GET, "/api/productos/{id}/productos").authenticated()
