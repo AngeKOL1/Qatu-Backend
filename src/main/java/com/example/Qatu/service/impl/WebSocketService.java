@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.example.Qatu.dto.CongestionEventDTO;
 import com.example.Qatu.dto.UbicacionEventDTO;
@@ -20,19 +22,18 @@ public class WebSocketService implements IWebSoketSevice {
     @Override
     // Emite la nueva posición del vendedor a todos los clientes del mapa
     public void emitirUbicacionActualizada(UbicacionEventDTO evento) {
-        log.info("WS → UBICACION_ACTUALIZADA vendedor={} lat={} lng={}",
-                evento.getVendedorId(), evento.getLat(), evento.getLng());
+        // Sin coordenadas: la ubicación de los vendedores no debe quedar en los logs
+        log.info("WS → UBICACION_ACTUALIZADA vendedor={}", evento.getVendedorId());
 
-        messagingTemplate.convertAndSend("/topic/mapa/ubicaciones", evento);
+        enviarTrasGuardar("/topic/mapa/ubicaciones", evento);
     }
 
     // Emite el cambio de nivel de congestión de una zona
     @Override
     public void emitirCongestion(CongestionEventDTO evento) {
-        log.info("WS → ZONA_CONGESTIONADA nivel={} lat={} lng={}",
-                evento.getNivel(), evento.getLat(), evento.getLng());
+        log.info("WS → ZONA_CONGESTIONADA nivel={}", evento.getNivel());
 
-        messagingTemplate.convertAndSend("/topic/mapa/congestion", evento);
+        enviarTrasGuardar("/topic/mapa/congestion", evento);
     }
 
     // Emite cuando el vendedor se desconecta (pin desaparece del mapa)
@@ -47,12 +48,36 @@ public class WebSocketService implements IWebSoketSevice {
                 .timestamp(java.time.LocalDateTime.now())
                 .build();
 
-        messagingTemplate.convertAndSend("/topic/mapa/ubicaciones", evento);
+        enviarTrasGuardar("/topic/mapa/ubicaciones", evento);
     }
 
     @Override
     public void emitirZonaCreada(ZonaResponseDTO zona) {
         log.info("WS → ZONA_CREADA id={} tipo={}", zona.getId(), zona.getTipoZona());
-        messagingTemplate.convertAndSend("/topic/mapa/zonas", zona);
+        enviarTrasGuardar("/topic/mapa/zonas", zona);
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+
+    // Dentro de una transacción, espera a que se confirme: si falla, no se envía nada
+    private void enviarTrasGuardar(String canal, Object evento) {
+        if (!TransactionSynchronizationManager.isActualTransactionActive()
+                || !TransactionSynchronizationManager.isSynchronizationActive()) {
+            messagingTemplate.convertAndSend(canal, evento);
+            return;
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        try {
+                            messagingTemplate.convertAndSend(canal, evento);
+                        } catch (RuntimeException e) {
+                            // Los datos ya se guardaron: la petición no debe fallar
+                            log.error("No se pudo enviar el evento a {}", canal, e);
+                        }
+                    }
+                });
     }
 }
