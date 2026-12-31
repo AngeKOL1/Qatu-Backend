@@ -2,6 +2,8 @@ package com.example.Qatu.service.impl;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import java.util.Set;
+
 import org.springframework.stereotype.Service;
 
 import com.example.Qatu.dto.PaginaResponseDTO;
@@ -29,6 +31,8 @@ import lombok.AllArgsConstructor;
 @Service
 @AllArgsConstructor
 public class AdministradorService extends GenericService<Administrador, Integer> implements IAdministradorService {
+    private static final Set<String> ESTADOS_REPORTE = Set.of("ABIERTO", "EN_REVISION", "CERRADO");
+
     private final AdministradorRepo repo;
     private final VendedorRepo vendedorRepo;
     private final VendedorMapper vendedorMapper;
@@ -89,6 +93,11 @@ public class AdministradorService extends GenericService<Administrador, Integer>
             String estado, int pagina, int tamanio) {
 
         Pageable pageable = PaginacionUtils.crearPageable(pagina, tamanio);
+
+        if (estado != null && !ESTADOS_REPORTE.contains(estado)) {
+            throw new IllegalArgumentException(
+                    "El estado debe ser ABIERTO, EN_REVISION o CERRADO");
+        }
 
         Page<ReporteProjection> page = estado != null
                 ? reporteRepo.findListadoByEstado(estado, pageable)

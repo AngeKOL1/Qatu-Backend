@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import com.example.Qatu.dto.PaginaResponseDTO;
 import com.example.Qatu.dto.SugerenciaResponseDTO;
+import com.example.Qatu.exception.ForbiddenOperationException;
 import com.example.Qatu.exception.ModelNotFoundException;
 import com.example.Qatu.mapper.SugerenciaMapper;
 import com.example.Qatu.models.SugerenciaReasignacion;
@@ -176,7 +177,7 @@ public class SugerenciaDeReasignacionService extends GenericService<SugerenciaRe
 
                 // Verificar que la sugerencia pertenece al vendedor autenticado
                 if (!sugerencia.getVendedor().getId().equals(vendedorId)) {
-                        throw new IllegalArgumentException(
+                        throw new ForbiddenOperationException(
                                         "No tienes permiso para responder esta sugerencia");
                 }
 

@@ -8,7 +8,7 @@ import com.example.Qatu.service.IGenericService;
 
 public abstract class GenericService<T, ID> implements IGenericService<T, ID> {
     protected abstract GenericRepo<T, ID> getRepo();
-    public static final String ID_NOT_FOUND_MESSAGE = "ID NOT FOUND: ";
+    public static final String ID_NOT_FOUND_MESSAGE = "No se encontró el registro con id ";
 
     @Override
     public T save(T t) {

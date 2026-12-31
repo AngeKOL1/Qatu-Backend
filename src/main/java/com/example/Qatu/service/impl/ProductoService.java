@@ -8,6 +8,7 @@ import com.example.Qatu.dto.PaginaResponseDTO;
 import com.example.Qatu.dto.ProductoRegisterDTO;
 import com.example.Qatu.dto.ProductoResponseDTO;
 import com.example.Qatu.dto.ProductoUpdateDTO;
+import com.example.Qatu.exception.ForbiddenOperationException;
 import com.example.Qatu.exception.ModelNotFoundException;
 import com.example.Qatu.mapper.ProductoMapper;
 import com.example.Qatu.models.Producto;
@@ -69,11 +70,12 @@ public class ProductoService extends GenericService<Producto, Integer> implement
     @Override
     public ProductoResponseDTO actualizarProducto(Integer vendedorId, Integer productoId, ProductoUpdateDTO dto) {
         Producto producto = repo.findById(productoId)
+                .filter(Producto::getActivo) // un producto eliminado ya no existe
                 .orElseThrow(() -> new ModelNotFoundException("Producto no encontrado"));
 
         // Verificar que el producto pertenece al vendedor autenticado
         if (!producto.getVendedor().getId().equals(vendedorId)) {
-            throw new IllegalArgumentException(
+            throw new ForbiddenOperationException(
                     "No tienes permiso para editar este producto");
         }
 
@@ -89,11 +91,12 @@ public class ProductoService extends GenericService<Producto, Integer> implement
     @Transactional
     public void eliminarProducto(Integer vendedorId, Integer productoId) {
         Producto producto = repo.findById(productoId)
+                .filter(Producto::getActivo) // un producto eliminado ya no existe
                 .orElseThrow(() -> new ModelNotFoundException("Producto no encontrado"));
 
         // Verificar que el producto pertenece al vendedor autenticado
         if (!producto.getVendedor().getId().equals(vendedorId)) {
-            throw new IllegalArgumentException(
+            throw new ForbiddenOperationException(
                     "No tienes permiso para eliminar este producto");
         }
 

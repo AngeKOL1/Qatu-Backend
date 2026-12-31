@@ -4,16 +4,22 @@ import lombok.extern.slf4j.Slf4j;
 
 // import org.apache.hc.client5.http.auth.InvalidCredentialsException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.net.URI;
 import java.sql.SQLException;
@@ -25,6 +31,11 @@ import java.util.Map;
 @Slf4j
 public class ResponseExceptionHandler {
     public static final String ERROR_TYPE_PROPERTY = "errorType";
+
+    // SQLState: restricción única violada (PostgreSQL y H2)
+    private static final String DUPLICADO = "23505";
+    // SQLState: texto que PostgreSQL no puede guardar, como el carácter nulo
+    private static final String CARACTER_NO_VALIDO = "22021";
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail handleValidationErrors(
@@ -88,7 +99,7 @@ public class ResponseExceptionHandler {
     // Respaldo: dos registros simultáneos pueden pasar la comprobación previa
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ProblemDetail handleDataIntegrity(DataIntegrityViolationException ex, WebRequest request) {
-        if (esDuplicado(ex)) {
+        if (tieneSqlState(ex, DUPLICADO)) {
             return crearConflicto("Uno de los datos enviados ya está registrado", request);
         }
         return handleGeneralException(ex, request);
@@ -110,8 +121,40 @@ public class ResponseExceptionHandler {
                 "El valor del parámetro '" + ex.getName() + "' no es válido", request);
     }
 
+    // Ruta inexistente, método no permitido o tipo de contenido no admitido
+    @ExceptionHandler({
+            NoResourceFoundException.class,
+            HttpRequestMethodNotSupportedException.class,
+            HttpMediaTypeNotSupportedException.class })
+    public ResponseEntity<ProblemDetail> handleHttpError(Exception ex, WebRequest request) {
+        ErrorResponse error = (ErrorResponse) ex;
+        String detalle = switch (error.getStatusCode().value()) {
+            case 404 -> "La ruta solicitada no existe";
+            case 405 -> "El método HTTP no está permitido en esta ruta";
+            default -> "El tipo de contenido no es compatible. Envía JSON";
+        };
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(error.getStatusCode(), detalle);
+        pd.setType(URI.create(request.getDescription(false)));
+        pd.setProperty(ERROR_TYPE_PROPERTY, "HttpError");
+        return ResponseEntity.status(error.getStatusCode())
+                .headers(error.getHeaders())
+                .body(pd);
+    }
+
+    @ExceptionHandler(ForbiddenOperationException.class)
+    public ProblemDetail handleForbiddenOperation(ForbiddenOperationException ex, WebRequest request) {
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+        pd.setTitle("Forbidden");
+        pd.setType(URI.create(request.getDescription(false)));
+        pd.setProperty(ERROR_TYPE_PROPERTY, "ForbiddenOperation");
+        return pd;
+    }
+
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleGeneralException(Exception ex, WebRequest request) {
+        if (tieneSqlState(ex, CARACTER_NO_VALIDO)) {
+            return crearSolicitudInvalida("El texto enviado contiene caracteres no válidos", request);
+        }
         // El detalle queda solo en el log: puede contener SQL, clases o datos internos
         log.error("Error no controlado en {}", request.getDescription(false), ex);
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(
@@ -129,6 +172,17 @@ public class ResponseExceptionHandler {
         pd.setTitle("Invalid Credentials");
         pd.setProperty(ERROR_TYPE_PROPERTY, "AuthError");
         return pd;
+    }
+
+    @ExceptionHandler(TooManyAttemptsException.class)
+    public ResponseEntity<ProblemDetail> handleTooManyAttempts(TooManyAttemptsException ex) {
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(
+                HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
+        pd.setTitle("Too Many Requests");
+        pd.setProperty(ERROR_TYPE_PROPERTY, "TooManyAttempts");
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getEspera().toSeconds() + 1))
+                .body(pd);
     }
 
     @ExceptionHandler(UserDisabledException.class)
@@ -153,10 +207,9 @@ public class ResponseExceptionHandler {
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    // SQLState 23505 = violación de restricción única (PostgreSQL y H2)
-    private boolean esDuplicado(Throwable ex) {
+    private boolean tieneSqlState(Throwable ex, String estado) {
         for (Throwable causa = ex; causa != null; causa = causa.getCause()) {
-            if (causa instanceof SQLException sql && "23505".equals(sql.getSQLState())) {
+            if (causa instanceof SQLException sql && estado.equals(sql.getSQLState())) {
                 return true;
             }
         }

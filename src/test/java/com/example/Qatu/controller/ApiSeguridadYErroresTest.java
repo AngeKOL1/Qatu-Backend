@@ -263,4 +263,30 @@ class ApiSeguridadYErroresTest {
                         .content("{\"email\":\"a@b.com\",\"password\":\"x\"}"))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    @DisplayName("Los errores de ruta, método y tipo de contenido no responden 500")
+    void erroresHttp() throws Exception {
+        mvc.perform(get("/api/nada").with(user(usuario(9, "ADMIN"))))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("La ruta solicitada no existe"));
+        mvc.perform(delete("/api/mapa/heatmap").with(user(usuario(9, "ADMIN"))))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(header().string("Allow", containsString("GET")))
+                .andExpect(jsonPath("$.errorType").value("HttpError"));
+        mvc.perform(post("/api/auth/login").contentType(MediaType.TEXT_PLAIN).content("x"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.detail").exists());
+    }
+
+    @Test
+    @DisplayName("Un carácter que la base no admite devuelve 400")
+    void caracterNoValido() throws Exception {
+        when(observadorService.registrarUsuarioObservador(any()))
+                .thenThrow(new RuntimeException(new SQLException("x", "22021")));
+        mvc.perform(post("/api/auth/register/observador")
+                        .contentType(MediaType.APPLICATION_JSON).content(OBSERVADOR_JSON))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(not(containsString("SQL"))));
+    }
 }

@@ -15,6 +15,7 @@ import com.example.Qatu.exception.CustomErrorRecord;
 import com.fasterxml.jackson.core.JsonProcessingException;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 
 //Clase S6
@@ -26,13 +27,14 @@ public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
         String exceptionMsg = (String) request.getAttribute("msg");
 
         if (exceptionMsg == null) {
-            exceptionMsg = "Token not found or invalid";
+            exceptionMsg = "Sesión no válida o vencida. Inicia sesión de nuevo";
         }
 
         CustomErrorRecord errorRecord = new CustomErrorRecord(LocalDateTime.now(), exceptionMsg, request.getRequestURI());
 
         response.setStatus(HttpStatus.UNAUTHORIZED.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         response.getWriter().write(convertObjectToJson(errorRecord));
     }
 

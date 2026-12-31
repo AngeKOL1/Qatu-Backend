@@ -25,6 +25,11 @@ public class FcmService {
             return;
         }
 
+        if (FirebaseApp.getApps().isEmpty()) {
+            log.warn("Firebase no disponible");
+            return;
+        }
+
         try {
             Message message = Message.builder()
                     .setToken(fcmToken)

@@ -4,6 +4,10 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.util.Map;
 import java.util.Optional;
 
@@ -173,5 +177,30 @@ class AccesoHttpTest {
         when(observadorRepo.findCuentaByEmail(EMAIL)).thenReturn(Optional.empty());
 
         assertEquals(HttpStatus.UNAUTHORIZED, get(PERFIL, token).getStatusCode());
+    }
+
+    @Test
+    @DisplayName("Tras 5 contraseñas incorrectas responde 429, incluso con la correcta")
+    void limiteDeIntentos() throws Exception {
+        String email = "limite@email.com";
+        observador.setEmail(email);
+        when(observadorRepo.findCuentaByEmail(email))
+                .thenAnswer(inv -> Optional.of(new Cuenta(observador)));
+
+        for (int i = 0; i < 5; i++) {
+            assertEquals(HttpStatus.UNAUTHORIZED, rest.postForEntity("/api/auth/login",
+                    Map.of("email", email, "password", "Incorrecta1"), String.class).getStatusCode());
+        }
+
+        // TestRestTemplate obedece Retry-After y esperaría los 15 minutos
+        HttpResponse<String> respuesta = HttpClient.newHttpClient().send(
+                HttpRequest.newBuilder(URI.create(rest.getRootUri() + "/api/auth/login"))
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(
+                                "{\"email\":\"" + email + "\",\"password\":\"Password1\"}"))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(429, respuesta.statusCode());
+        assertTrue(respuesta.headers().firstValue("Retry-After").isPresent());
     }
 }

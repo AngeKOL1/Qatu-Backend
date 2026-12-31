@@ -21,6 +21,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
+import com.example.Qatu.exception.ForbiddenOperationException;
 import com.example.Qatu.dto.PaginaResponseDTO;
 import com.example.Qatu.dto.SugerenciaResponseDTO;
 import com.example.Qatu.exception.ModelNotFoundException;
@@ -300,8 +301,8 @@ class SugerenciaDeReasignacionServiceTest {
         when(repo.findById(1)).thenReturn(Optional.of(sugerencia));
 
         // Vendedor 2 intenta responder sugerencia del vendedor 1
-        IllegalArgumentException ex = assertThrows(
-                IllegalArgumentException.class,
+        ForbiddenOperationException ex = assertThrows(
+                ForbiddenOperationException.class,
                 () -> sugerenciaService.responderSugerencia(1, 2, EstadoSugerencia.ACEPTADA));
 
         assertEquals("No tienes permiso para responder esta sugerencia",

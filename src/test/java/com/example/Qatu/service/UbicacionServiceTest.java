@@ -31,7 +31,6 @@ import com.example.Qatu.models.enums.Movilidad;
 import com.example.Qatu.repository.UbicacionRepo;
 import com.example.Qatu.repository.VendedorRepo;
 import com.example.Qatu.repository.ZonaRepo;
-import com.example.Qatu.service.IWebSoketSevice;
 import com.example.Qatu.service.impl.FcmService;
 import com.example.Qatu.service.impl.HeatmapService;
 import com.example.Qatu.service.impl.SugerenciaDeReasignacionService;
