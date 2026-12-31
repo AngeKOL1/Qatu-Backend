@@ -6,7 +6,9 @@ En Docker Desktop (Windows o Mac) funciona para probar, pero todos los usuarios 
 1. En el `.env` del panel web pon `VITE_API_URL=https://tu-dominio` y ejecuta `npm run build`.
 2. En el `.env` del backend define `DB_USER`, `DB_PASSWORD`, `JWT_SECRET`, `DOMINIO` y `WEB_DIST` (la carpeta `dist` del panel). Usa claves distintas a las de tu PC.
 3. Copia la clave de Firebase en `secretos/`.
-4. Inicia la base y carga una copia. En producción el backend no crea las tablas:
+4. Elige cómo empieza la base:
+   - **Vacía:** define `QATU_ADMIN_EMAIL` y `QATU_ADMIN_PASSWORD` en el `.env`. El backend crea las tablas, las categorías y ese administrador al iniciar.
+   - **Con tus datos:** carga una copia antes de iniciar el backend:
 
    ```
    docker compose -f docker-compose.prod.yml up -d qatu-db
@@ -18,3 +20,8 @@ En Docker Desktop (Windows o Mac) funciona para probar, pero todos los usuarios 
 
 Si delante de Caddy hay otro proxy (Cloudflare o el balanceador del proveedor), hay que indicarlo en
 `trusted_proxies` del `Caddyfile`. Si no, el límite de intentos verá la IP de ese proxy y no la de cada usuario.
+
+## Cambios en la base
+
+Cada cambio de tablas es un archivo nuevo en `src/main/resources/db/migration`, por ejemplo `V3__descripcion.sql`.
+Se aplica solo al iniciar el backend. No edites uno que ya se aplicó, y haz una copia antes de publicar.

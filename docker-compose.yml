@@ -14,7 +14,9 @@ services:
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
-      # Con SPRING_PROFILES_ACTIVE=prod en el .env no se imprime el SQL ni se tocan las tablas
+      QATU_ADMIN_EMAIL: ${QATU_ADMIN_EMAIL:-}
+      QATU_ADMIN_PASSWORD: ${QATU_ADMIN_PASSWORD:-}
+      # Con SPRING_PROFILES_ACTIVE=prod en el .env no se imprime el SQL
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-default}
       QATU_CORS_ORIGENES: ${QATU_CORS_ORIGENES:-http://localhost:5173,http://localhost:3000}
       QATU_FIREBASE_CREDENTIALS_PATH: file:/run/secrets/firebase.json

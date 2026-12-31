@@ -34,6 +34,8 @@ services:
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
+      QATU_ADMIN_EMAIL: ${QATU_ADMIN_EMAIL:-}
+      QATU_ADMIN_PASSWORD: ${QATU_ADMIN_PASSWORD:-}
       QATU_CORS_ORIGENES: https://${DOMINIO}
       # Solo se cree la IP que informa Caddy
       QATU_PROXY: 172\.30\.90\.2
