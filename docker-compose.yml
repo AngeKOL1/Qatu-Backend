@@ -22,7 +22,8 @@ services:
       QATU_CORREO_USUARIO: ${QATU_CORREO_USUARIO:-}
       QATU_CORREO_CLAVE: ${QATU_CORREO_CLAVE:-}
       QATU_CORREO_REMITENTE: ${QATU_CORREO_REMITENTE:-}
-      # Con SPRING_PROFILES_ACTIVE=prod en el .env no se imprime el SQL
+      QATU_MOSTRAR_SQL: ${QATU_MOSTRAR_SQL:-false}
+      QATU_NIVEL_LOG: ${QATU_NIVEL_LOG:-info}
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-default}
       QATU_CORS_ORIGENES: ${QATU_CORS_ORIGENES:-http://localhost:5173,http://localhost:3000}
       QATU_FIREBASE_CREDENTIALS_PATH: file:/run/secrets/firebase.json

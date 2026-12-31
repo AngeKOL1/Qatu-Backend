@@ -35,7 +35,7 @@ public class InactividadVendedorJob {
 
         vendedores.forEach(vendedorId -> {
             webSoketSevice.emitirVendedorInactivo(vendedorId);
-            log.info("Vendedor {} marcado inactivo por falta de GPS", vendedorId);
+            log.debug("Vendedor {} marcado inactivo por falta de GPS", vendedorId);
         });
     }
 }

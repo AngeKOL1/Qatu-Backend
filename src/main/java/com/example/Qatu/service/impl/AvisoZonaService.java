@@ -62,7 +62,7 @@ public class AvisoZonaService {
             return;
         }
         if (vendedor.getFcmToken() == null) {
-            log.warn("Vendedor {} en zona restringida, sin teléfono registrado para avisarle",
+            log.debug("Vendedor {} en zona restringida, sin teléfono registrado para avisarle",
                     vendedorId);
             return;
         }

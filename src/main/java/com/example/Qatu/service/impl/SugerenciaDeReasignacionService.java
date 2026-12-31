@@ -61,13 +61,13 @@ public class SugerenciaDeReasignacionService extends GenericService<SugerenciaRe
 
                 // RN-03: solo CARRITO o CAMIONETA
                 if (vendedor.getTipoMovilidad() == Movilidad.FIJO) {
-                        log.info("Vendedor {} es FIJO — no recibe sugerencias", vendedorId);
+                        log.debug("Vendedor {} es FIJO — no recibe sugerencias", vendedorId);
                         return;
                 }
 
                 // RN-10: cooldown de 30 minutos
                 if (estaDentroDeCooldown(vendedorId)) {
-                        log.info("Vendedor {} en cooldown — sugerencia no enviada", vendedorId);
+                        log.debug("Vendedor {} en cooldown — sugerencia no enviada", vendedorId);
                         return;
                 }
 
@@ -76,7 +76,7 @@ public class SugerenciaDeReasignacionService extends GenericService<SugerenciaRe
                                 .findZonasReasignacionDisponibles(lat, lng);
 
                 if (zonasDisponibles.isEmpty()) {
-                        log.info("No hay zonas disponibles cerca del vendedor {}", vendedorId);
+                        log.debug("No hay zonas disponibles cerca del vendedor {}", vendedorId);
                         return;
                 }
 
@@ -98,7 +98,7 @@ public class SugerenciaDeReasignacionService extends GenericService<SugerenciaRe
                                         "SUGERENCIA_REASIGNACION");
                 }
 
-                log.info("Sugerencia enviada al vendedor {} → zona {}",
+                log.debug("Sugerencia enviada al vendedor {} → zona {}",
                                 vendedorId, zonaSugerida.getNombre());
         }
 
@@ -111,13 +111,13 @@ public class SugerenciaDeReasignacionService extends GenericService<SugerenciaRe
 
                 // RN-03: solo CARRITO o CAMIONETA
                 if (vendedor.getTipoMovilidad() == Movilidad.FIJO) {
-                        log.info("Vendedor {} es FIJO — sin ruta sugerida", vendedorId);
+                        log.debug("Vendedor {} es FIJO — sin ruta sugerida", vendedorId);
                         return;
                 }
 
                 // RN-10: cooldown 30 minutos
                 if (estaDentroDeCooldown(vendedorId)) {
-                        log.info("Vendedor {} en cooldown — ruta no enviada", vendedorId);
+                        log.debug("Vendedor {} en cooldown — ruta no enviada", vendedorId);
                         return;
                 }
 
@@ -126,7 +126,7 @@ public class SugerenciaDeReasignacionService extends GenericService<SugerenciaRe
                                 .findZonasReasignacionDisponibles(lat, lng);
 
                 if (zonasDisponibles.isEmpty()) {
-                        log.info("Sin zonas disponibles para ruta del vendedor {}", vendedorId);
+                        log.debug("Sin zonas disponibles para ruta del vendedor {}", vendedorId);
                         return;
                 }
 
@@ -152,7 +152,7 @@ public class SugerenciaDeReasignacionService extends GenericService<SugerenciaRe
                                         destino[1]);
                 }
 
-                log.info("Ruta sugerida enviada al vendedor {} → zona {} ({}, {})",
+                log.debug("Ruta sugerida enviada al vendedor {} → zona {} ({}, {})",
                                 vendedorId, zonaSugerida.getNombre(), destino[0], destino[1]);
         }
         // ── Vendedor responde la sugerencia ───────────────────────────────────────

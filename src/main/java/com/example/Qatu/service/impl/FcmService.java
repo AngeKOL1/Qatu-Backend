@@ -63,13 +63,13 @@ public class FcmService {
             return Resultado.FALLIDO;
         }
         if (FirebaseApp.getApps().isEmpty()) {
-            log.warn("Firebase no disponible");
+            log.debug("Firebase no disponible");
             return Resultado.FALLIDO;
         }
 
         try {
             String id = FirebaseMessaging.getInstance().send(mensaje.setToken(fcmToken).build());
-            log.info("Notificación FCM enviada — messageId={}", id);
+            log.debug("Notificación FCM enviada — messageId={}", id);
             return Resultado.ENVIADO;
         } catch (FirebaseMessagingException e) {
             log.error("Error enviando FCM: {} {}", e.getMessagingErrorCode(), e.getMessage());

@@ -24,7 +24,7 @@ public class WebSocketService implements IWebSoketSevice {
     // Emite la nueva posición del vendedor a todos los clientes del mapa
     public void emitirUbicacionActualizada(UbicacionEventDTO evento) {
         // Sin coordenadas: la ubicación de los vendedores no debe quedar en los logs
-        log.info("WS → UBICACION_ACTUALIZADA vendedor={}", evento.getVendedorId());
+        log.debug("WS → UBICACION_ACTUALIZADA vendedor={}", evento.getVendedorId());
 
         enviarTrasGuardar("/topic/mapa/ubicaciones", evento);
     }
@@ -32,7 +32,7 @@ public class WebSocketService implements IWebSoketSevice {
     // Emite el cambio de nivel de congestión de una zona
     @Override
     public void emitirCongestion(CongestionEventDTO evento) {
-        log.info("WS → ZONA_CONGESTIONADA nivel={}", evento.getNivel());
+        log.debug("WS → ZONA_CONGESTIONADA nivel={}", evento.getNivel());
 
         enviarTrasGuardar("/topic/mapa/congestion", evento);
     }
@@ -40,7 +40,7 @@ public class WebSocketService implements IWebSoketSevice {
     // Emite cuando el vendedor se desconecta (pin desaparece del mapa)
     @Override
     public void emitirVendedorInactivo(Integer vendedorId) {
-        log.info("WS → VENDEDOR_INACTIVO vendedorId={}", vendedorId);
+        log.debug("WS → VENDEDOR_INACTIVO vendedorId={}", vendedorId);
 
         UbicacionEventDTO evento = UbicacionEventDTO.builder()
                 .evento("VENDEDOR_INACTIVO")
@@ -54,7 +54,7 @@ public class WebSocketService implements IWebSoketSevice {
 
     @Override
     public void emitirZona(String evento, ZonaResponseDTO zona) {
-        log.info("WS → {} id={} tipo={}", evento, zona.getId(), zona.getTipoZona());
+        log.debug("WS → {} id={} tipo={}", evento, zona.getId(), zona.getTipoZona());
         enviarTrasGuardar("/topic/mapa/zonas",
                 new ZonaEventDTO(evento, zona, java.time.LocalDateTime.now()));
     }

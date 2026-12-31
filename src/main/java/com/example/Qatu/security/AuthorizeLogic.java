@@ -1,13 +1,11 @@
 package com.example.Qatu.security;
 
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 @Component
-@Slf4j
 public class AuthorizeLogic {
 
     public boolean hasAccess(String path) {
@@ -25,11 +23,9 @@ public class AuthorizeLogic {
         String[] methodRoles = methodRole.split(",");
 
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        log.info("Username: {}", auth.getName());
 
         for (GrantedAuthority ga : auth.getAuthorities()) {
             String roleUser = ga.getAuthority();
-            log.info("Role: {}", roleUser);
 
             for (String role : methodRoles) {
                 if (roleUser.equalsIgnoreCase(role)) {

@@ -133,7 +133,7 @@ public class UbicacionService extends GenericService<Ubicacion, Integer>
 
                                 // Zona RESTRINGIDA → un aviso por entrada
                                 if ("RESTRINGIDA".equals(zona.getTipoZona())) {
-                                        log.info("Vendedor {} en zona RESTRINGIDA", vendedorId);
+                                        log.debug("Vendedor {} en zona RESTRINGIDA", vendedorId);
 
                                         avisoZonaService.entrarEnZonaRestringida(
                                                         vendedor, zona.getId(), lat, lng);
@@ -145,14 +145,14 @@ public class UbicacionService extends GenericService<Ubicacion, Integer>
                                         // El conteo incluye al propio vendedor: con 5 cupos,
                                         // se avisa a partir del sexto
                                         if (zona.getVendedoresActuales() > zona.getCapacidadMaxima()) {
-                                                log.info("Vendedor {} en zona REASIGNACION llena ({}/{})",
+                                                log.debug("Vendedor {} en zona REASIGNACION llena ({}/{})",
                                                                 vendedorId,
                                                                 zona.getVendedoresActuales(),
                                                                 zona.getCapacidadMaxima());
                                                 sugerenciaService.evaluarYEnviarRutaSugerida(
                                                                 vendedorId, lat, lng);
                                         } else {
-                                                log.info("Vendedor {} en zona REASIGNACION con espacio ({}/{})",
+                                                log.debug("Vendedor {} en zona REASIGNACION con espacio ({}/{})",
                                                                 vendedorId,
                                                                 zona.getVendedoresActuales(),
                                                                 zona.getCapacidadMaxima());

@@ -34,7 +34,7 @@ public class RevisionWebSocketJob {
             try {
                 if (cuenta.estaVencida() || !sigueHabilitada(cuenta, revisadas)) {
                     sesiones.cerrar(sesionId);
-                    log.info("WS → conexión cerrada: token vencido o cuenta no habilitada");
+                    log.debug("WS → conexión cerrada: token vencido o cuenta no habilitada");
                 }
             } catch (RuntimeException e) {
                 // Un fallo de la base no debe impedir que se revisen las demás
