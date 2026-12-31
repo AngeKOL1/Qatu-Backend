@@ -19,7 +19,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
+import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -38,9 +40,9 @@ class VendedorServiceTest {
     @Mock private VendedorRepo repo;
     @Mock private UbicacionRepo ubicacionRepo;
     @Mock private ProductoRepo productoRepo;
-    @Mock private ProductoMapper productoMapper;
+    @Spy private ProductoMapper productoMapper = Mappers.getMapper(ProductoMapper.class);
     @Mock private CategoriaRepo categoriaRepo;
-    @Mock private VendedorMapper mapper;
+    @Spy private VendedorMapper mapper = Mappers.getMapper(VendedorMapper.class);
     @Mock private PasswordEncoder passwordEncoder;
 
     @InjectMocks
@@ -82,7 +84,6 @@ class VendedorServiceTest {
     void registrarVendedor_exitoso() {
         when(repo.existsByEmail(dto.getEmail())).thenReturn(false);
         when(categoriaRepo.findByNombre("COMIDA")).thenReturn(Optional.of(categoria));
-        when(mapper.toVendedor(dto)).thenReturn(vendedor);
         when(passwordEncoder.encode(dto.getPassword())).thenReturn("$2a$10$hashedpassword");
         when(repo.save(any(Vendedor.class))).thenReturn(vendedor);
 
@@ -135,14 +136,13 @@ class VendedorServiceTest {
     void registrarVendedor_passwordEncriptada() {
         when(repo.existsByEmail(dto.getEmail())).thenReturn(false);
         when(categoriaRepo.findByNombre("COMIDA")).thenReturn(Optional.of(categoria));
-        when(mapper.toVendedor(dto)).thenReturn(vendedor);
         when(passwordEncoder.encode(dto.getPassword())).thenReturn("$2a$10$hashedpassword");
-        when(repo.save(any())).thenReturn(vendedor);
+        when(repo.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        vendedorService.registrarVendedor(dto);
+        vendedor = vendedorService.registrarVendedor(dto);
 
         verify(passwordEncoder, times(1)).encode("450504504");
-        assertNotEquals("450504504", vendedor.getPassword());
+        assertEquals("$2a$10$hashedpassword", vendedor.getPassword());
     }
 
     @Test
@@ -150,9 +150,12 @@ class VendedorServiceTest {
     void registrarVendedor_estadoPendiente() {
         when(repo.existsByEmail(dto.getEmail())).thenReturn(false);
         when(categoriaRepo.findByNombre("COMIDA")).thenReturn(Optional.of(categoria));
-        when(mapper.toVendedor(dto)).thenReturn(vendedor);
         when(passwordEncoder.encode(anyString())).thenReturn("$2a$10$hash");
-        when(repo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(repo.save(any())).thenAnswer(inv -> {
+            Vendedor nuevo = inv.getArgument(0);
+            nuevo.prePersist(); // lo hace JPA al guardar
+            return nuevo;
+        });
 
         Vendedor resultado = vendedorService.registrarVendedor(dto);
 

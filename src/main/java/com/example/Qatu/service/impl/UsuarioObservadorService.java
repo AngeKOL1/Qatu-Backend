@@ -43,10 +43,9 @@ public class UsuarioObservadorService extends GenericService<UsuarioObservador, 
             throw new DuplicateResourceException(DuplicateResourceException.REGISTRO);
         }
 
-        // Mapeamos el dto a la entidad
-        UsuarioObservador usuarioObservador = mapper.toRegister(dto);
-        // Encriptamos la contraseña
-        usuarioObservador.setPassword(passwordEncoder.encode(dto.getPassword()));
+        // Mapeamos el dto a la entidad, con la contraseña cifrada
+        UsuarioObservador usuarioObservador = mapper.toRegister(
+                dto, passwordEncoder.encode(dto.getPassword()));
         //Guardamos el nuevo usuario observador
         UsuarioObservadorResponseDTO responseDTO = mapper.toResponse(repo.save(usuarioObservador));
         return responseDTO;
@@ -58,7 +57,6 @@ public class UsuarioObservadorService extends GenericService<UsuarioObservador, 
         if(usuarioObservador == null){
             throw new IllegalArgumentException("Usuario observador no encontrado");
         }
-        usuarioObservador.setFechaRegistro(usuarioObservador.getFechaRegistro());
         return mapper.toPerfil(usuarioObservador);
     }
 

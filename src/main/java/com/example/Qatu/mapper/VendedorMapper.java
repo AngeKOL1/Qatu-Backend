@@ -1,5 +1,9 @@
 package com.example.Qatu.mapper;
 
+import com.example.Qatu.models.enums.EstadoVendedor;
+import com.example.Qatu.models.Categoria;
+import org.mapstruct.MappingTarget;
+import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -18,11 +22,13 @@ public interface VendedorMapper {
     // Mapeamos de VendedorRegisterDTO a Vendedor, ignorando campos que no vienen en
     // el DTO o que se generan automáticamente
     @Mapping(target = "id", ignore = true)
-    @Mapping(target = "password", ignore = true)
+    @Mapping(target = "password", source = "passwordCifrada")
+    @Mapping(target = "nombre", source = "dto.nombre")
+    @Mapping(target = "descripcion", source = "dto.descripcion")
     @Mapping(target = "estado", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
-    @Mapping(target = "categoria", ignore = true)
+    @Mapping(target = "categoria", source = "categoria")
     @Mapping(target = "productos", ignore = true)
     @Mapping(target = "ubicaciones", ignore = true)
     @Mapping(target = "notificaciones", ignore = true)
@@ -30,7 +36,22 @@ public interface VendedorMapper {
     @Mapping(target = "fotoPerfilUrl", ignore = true)
     @Mapping(target = "visible", ignore = true)
     @Mapping(target = "fcmToken", ignore = true)
-    Vendedor toVendedor(VendedorRegisterDTO dto);
+    @Mapping(target = "avisoZonaId", ignore = true)
+    @Mapping(target = "avisoZonaSalida", ignore = true)
+    Vendedor toVendedor(VendedorRegisterDTO dto, Categoria categoria, String passwordCifrada);
+
+    @BeanMapping(ignoreByDefault = true)
+    @Mapping(target = "estado", source = "estado")
+    void cambiarEstado(@MappingTarget Vendedor vendedor, EstadoVendedor estado);
+
+    @BeanMapping(ignoreByDefault = true)
+    @Mapping(target = "visible", source = "visible")
+    void cambiarVisible(@MappingTarget Vendedor vendedor, Boolean visible);
+
+    // A mano: el código generado no haría nada con null, y null borra el token
+    default void cambiarFcmToken(@MappingTarget Vendedor vendedor, String fcmToken) {
+        vendedor.setFcmToken(fcmToken);
+    }
 
     // Mapeamos de Vendedor a VendedorResponseDTO, extrayendo el nombre de la
     // categoría

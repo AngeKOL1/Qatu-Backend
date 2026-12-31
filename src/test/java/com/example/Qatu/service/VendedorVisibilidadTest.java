@@ -16,7 +16,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
+import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.example.Qatu.dto.VendedorResponseDTO;
@@ -32,8 +34,8 @@ class VendedorVisibilidadTest {
     @Mock
     private VendedorRepo repo;
 
-    @Mock
-    private VendedorMapper mapper;
+    @Spy
+    private VendedorMapper mapper = Mappers.getMapper(VendedorMapper.class);
 
     @Mock
     private IWebSoketSevice webSocketService;

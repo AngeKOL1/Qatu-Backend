@@ -12,7 +12,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
+import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -27,8 +29,8 @@ class UsuarioObservadorServiceTest {
     @Mock
     private UsuarioObservadorRepo repo;
 
-    @Mock
-    private UsuarioObservadorMapper mapper;
+    @Spy
+    private UsuarioObservadorMapper mapper = Mappers.getMapper(UsuarioObservadorMapper.class);
 
     @Mock
     private PasswordEncoder passwordEncoder;
@@ -72,7 +74,6 @@ class UsuarioObservadorServiceTest {
 
         // Arrange
         when(repo.existsByEmail(dto.getEmail())).thenReturn(false);
-        when(mapper.toRegister(dto)).thenReturn(usuarioObservador);
         when(passwordEncoder.encode(dto.getPassword())).thenReturn("$2a$10$hashedpassword");
         when(repo.save(any(UsuarioObservador.class))).thenReturn(usuarioObservador);
         when(mapper.toResponse(usuarioObservador)).thenReturn(responseDTO);
@@ -108,7 +109,7 @@ class UsuarioObservadorServiceTest {
 
         assertEquals(DuplicateResourceException.REGISTRO, ex.getMessage());
         verify(repo, never()).save(any());
-        verify(mapper, never()).toRegister(any());
+        verify(mapper, never()).toRegister(any(), any());
     }
 
     // ── CASO 3: Contraseñas no coinciden ─────────────────────────────────────
@@ -137,7 +138,6 @@ class UsuarioObservadorServiceTest {
 
         // Arrange
         when(repo.existsByEmail(dto.getEmail())).thenReturn(false);
-        when(mapper.toRegister(dto)).thenReturn(usuarioObservador);
         when(passwordEncoder.encode(dto.getPassword())).thenReturn("$2a$10$hashedpassword");
         when(repo.save(any())).thenReturn(usuarioObservador);
         when(mapper.toResponse(any())).thenReturn(responseDTO);
@@ -157,7 +157,6 @@ class UsuarioObservadorServiceTest {
 
         // Arrange
         when(repo.existsByEmail(dto.getEmail())).thenReturn(false);
-        when(mapper.toRegister(dto)).thenReturn(usuarioObservador);
         when(passwordEncoder.encode(anyString())).thenReturn("$2a$10$hash");
         when(repo.save(any())).thenReturn(usuarioObservador);
         when(mapper.toResponse(any())).thenReturn(responseDTO);

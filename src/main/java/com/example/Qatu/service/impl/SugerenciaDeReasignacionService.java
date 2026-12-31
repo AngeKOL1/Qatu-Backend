@@ -87,11 +87,7 @@ public class SugerenciaDeReasignacionService extends GenericService<SugerenciaRe
                                 .findFirstByVendedorIdAndActivoTrueOrderByTimestampDesc(vendedorId)
                                 .orElseThrow(() -> new ModelNotFoundException("Ubicación no encontrada"));
 
-                SugerenciaReasignacion sugerencia = new SugerenciaReasignacion();
-                sugerencia.setVendedor(vendedor);
-                sugerencia.setZona(zonaSugerida);
-                sugerencia.setUbicacion(ubicacionActual);
-                repo.save(sugerencia);
+                repo.save(mapper.toEntity(vendedor, zonaSugerida, ubicacionActual));
 
                 if (vendedor.getFcmToken() != null) {
                         fcmService.enviarNotificacion(
@@ -144,11 +140,7 @@ public class SugerenciaDeReasignacionService extends GenericService<SugerenciaRe
                                 .findFirstByVendedorIdAndActivoTrueOrderByTimestampDesc(vendedorId)
                                 .orElseThrow(() -> new ModelNotFoundException("Ubicación no encontrada"));
 
-                SugerenciaReasignacion sugerencia = new SugerenciaReasignacion();
-                sugerencia.setVendedor(vendedor);
-                sugerencia.setZona(zonaSugerida);
-                sugerencia.setUbicacion(ubicacionActual);
-                repo.save(sugerencia);
+                repo.save(mapper.toEntity(vendedor, zonaSugerida, ubicacionActual));
 
                 // Enviar FCM con coordenadas de destino para trazar ruta en Flutter
                 if (vendedor.getFcmToken() != null) {
@@ -188,8 +180,7 @@ public class SugerenciaDeReasignacionService extends GenericService<SugerenciaRe
                 }
 
                 // RN-04: la reasignación es siempre voluntaria
-                sugerencia.setEstado(accion);
-                sugerencia.setFechaRespuesta(LocalDateTime.now());
+                mapper.responder(sugerencia, accion, LocalDateTime.now());
 
                 return mapper.toResponseDTO(repo.save(sugerencia));
         }

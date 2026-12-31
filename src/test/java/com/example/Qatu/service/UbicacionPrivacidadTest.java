@@ -13,7 +13,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
+import com.example.Qatu.mapper.UbicacionMapper;
+import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.example.Qatu.config.HeatmapConfig;
@@ -41,6 +44,7 @@ class UbicacionPrivacidadTest {
     @Mock private HeatmapConfig heatmapConfig;
     @Mock private ZonaRepo zonaRepo;
     @Mock private AvisoZonaService avisoZonaService;
+    @Spy private UbicacionMapper mapper = Mappers.getMapper(UbicacionMapper.class);
 
     @InjectMocks private UbicacionService service;
 

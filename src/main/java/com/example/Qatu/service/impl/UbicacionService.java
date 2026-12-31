@@ -1,5 +1,6 @@
 package com.example.Qatu.service.impl;
 
+import com.example.Qatu.mapper.UbicacionMapper;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -41,6 +42,7 @@ public class UbicacionService extends GenericService<Ubicacion, Integer>
         private final HeatmapConfig heatmapConfig;
         private final ZonaRepo zonaRepo;
         private final AvisoZonaService avisoZonaService;
+        private final UbicacionMapper mapper;
 
         @Override
         protected UbicacionRepo getRepo() {
@@ -64,12 +66,8 @@ public class UbicacionService extends GenericService<Ubicacion, Integer>
                 repo.desactivarPorVendedor(vendedorId);
 
                 // 3. Crear nueva ubicación
-                Ubicacion nueva = new Ubicacion();
-                nueva.setVendedor(vendedor);
-                nueva.setCoordenada(GeoUtils.crearPunto(dto.getLat(), dto.getLng()));
-                nueva.setActivo(true);
-                nueva.setTimestamp(LocalDateTime.now());
-                Ubicacion guardada = repo.save(nueva);
+                Ubicacion guardada = repo.save(mapper.toEntity(vendedor,
+                                GeoUtils.crearPunto(dto.getLat(), dto.getLng()), LocalDateTime.now()));
 
                 // 4. Calcular congestión
                 int vendedoresDespues = repo.contarEnRadio(

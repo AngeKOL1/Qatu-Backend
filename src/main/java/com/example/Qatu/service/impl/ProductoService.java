@@ -58,8 +58,7 @@ public class ProductoService extends GenericService<Producto, Integer> implement
         // Solo vendedores ACTIVOS pueden publicar productos
         exigirActivo(vendedor, "publicar");
 
-        Producto producto = mapper.toEntity(dto);
-        producto.setVendedor(vendedor);
+        Producto producto = mapper.toEntity(dto, vendedor);
 
         return mapper.toResponseDTO(repo.save(producto));
     }
@@ -78,10 +77,7 @@ public class ProductoService extends GenericService<Producto, Integer> implement
         }
         exigirActivo(producto.getVendedor(), "editar");
 
-        producto.setNombre(dto.getNombre());
-        producto.setPrecio(dto.getPrecio());
-        producto.setDescripcion(dto.getDescripcion());
-        producto.setFotoUrl(dto.getFotoUrl());
+        mapper.actualizar(producto, dto);
 
         return mapper.toResponseDTO(repo.save(producto));
     }
@@ -101,7 +97,7 @@ public class ProductoService extends GenericService<Producto, Integer> implement
         exigirActivo(producto.getVendedor(), "eliminar");
 
         // Soft delete — no eliminar físicamente
-        producto.setActivo(false);
+        mapper.cambiarActivo(producto, false);
         repo.save(producto);
     }
 

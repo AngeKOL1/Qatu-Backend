@@ -70,13 +70,10 @@ public class VendedorService extends GenericService<Vendedor, Integer> implement
                 .orElseThrow(() -> new IllegalArgumentException("Categoría no encontrada"));
 
         // 3. Mapear el DTO a entidad
-        Vendedor vendedor = mapper.toVendedor(dto);
+        Vendedor vendedor = mapper.toVendedor(
+                dto, categoria, passwordEncoder.encode(dto.getPassword()));
 
-        // 4. Asignar datos que no vienen del DTO
-        vendedor.setCategoria(categoria);
-        vendedor.setPassword(passwordEncoder.encode(dto.getPassword()));
-
-        // 5. Guardar
+        // 4. Guardar
         return repo.save(vendedor);
     }
 
@@ -93,7 +90,7 @@ public class VendedorService extends GenericService<Vendedor, Integer> implement
                     "Tu cuenta aún no está aprobada. No puedes aparecer en el mapa.");
         }
 
-        vendedor.setVisible(visible);
+        mapper.cambiarVisible(vendedor, visible);
         Vendedor actualizado = repo.save(vendedor);
 
         // Retira el pin del mapa en cuanto se oculta
@@ -112,7 +109,7 @@ public class VendedorService extends GenericService<Vendedor, Integer> implement
         if (fcmToken != null) {
             repo.quitarFcmTokenDeOtros(vendedorId, fcmToken);
         }
-        vendedor.setFcmToken(fcmToken);
+        mapper.cambiarFcmToken(vendedor, fcmToken);
         repo.save(vendedor);
     }
 

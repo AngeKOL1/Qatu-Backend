@@ -16,7 +16,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
+import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -42,8 +44,8 @@ class ProductoServiceTest {
     private ProductoRepo productoRepo;
     @Mock
     private VendedorRepo vendedorRepo;
-    @Mock
-    private ProductoMapper productoMapper;
+    @Spy
+    private ProductoMapper productoMapper = Mappers.getMapper(ProductoMapper.class);
     @Mock
     private ProductoProjection productoListado;
 
@@ -142,7 +144,6 @@ class ProductoServiceTest {
     @DisplayName("Crea un producto correctamente para vendedor ACTIVO")
     void crearProducto_exitoso() {
         when(vendedorRepo.findById(1)).thenReturn(Optional.of(vendedor));
-        when(productoMapper.toEntity(registerDTO)).thenReturn(producto);
         when(productoRepo.save(any())).thenReturn(producto);
         when(productoMapper.toResponseDTO(producto)).thenReturn(responseDTO);
 
@@ -158,7 +159,6 @@ class ProductoServiceTest {
     @DisplayName("El vendedor se asigna correctamente al crear el producto")
     void crearProducto_asignaVendedor() {
         when(vendedorRepo.findById(1)).thenReturn(Optional.of(vendedor));
-        when(productoMapper.toEntity(registerDTO)).thenReturn(producto);
         when(productoRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(productoMapper.toResponseDTO(any())).thenReturn(responseDTO);
 

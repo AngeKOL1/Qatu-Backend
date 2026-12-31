@@ -75,10 +75,10 @@ public class AdministradorService extends GenericService<Administrador, Integer>
             throw new IllegalArgumentException("No se puede cambiar de PENDIENTE a SUSPENDIDO");
         }
 
-        vendedor.setEstado(nuevoEstado);
+        vendedorMapper.cambiarEstado(vendedor, nuevoEstado);
 
         if (nuevoEstado == EstadoVendedor.SUSPENDIDO) {
-            vendedor.setVisible(false);
+            vendedorMapper.cambiarVisible(vendedor, false);
             // Deja de ocupar un cupo en las zonas
             ubicacionRepo.desactivarPorVendedor(vendedorId);
             webSocketService.emitirVendedorInactivo(vendedorId);
@@ -113,10 +113,8 @@ public class AdministradorService extends GenericService<Administrador, Integer>
         Reporte reporte = reporteRepo.findById(reporteId)
                 .orElseThrow(() -> new ModelNotFoundException("Reporte no encontrado"));
 
-        reporte.setEstado(estado);
-        if (respuesta != null && !respuesta.isBlank()) {
-            reporte.setRespuesta(respuesta);
-        }
+        reporteMapper.actualizar(reporte, estado,
+                respuesta == null || respuesta.isBlank() ? null : respuesta);
         Reporte actualizado = reporteRepo.save(reporte);
         // Ejecuta @PreUpdate ahora para que la respuesta lleve el updatedAt nuevo
         reporteRepo.flush();

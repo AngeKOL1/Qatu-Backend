@@ -60,10 +60,7 @@ public class ZonaService extends GenericService<Zona, Integer> implements IZonaS
         Administrador admin = administradorRepo.findById(adminId)
             .orElseThrow(() -> new ModelNotFoundException("Administrador no encontrado"));
 
-        Zona zona = mapper.toEntity(dto);
-        zona.setAdministrador(admin);
-        zona.setGeometria(crearPoligonoValido(dto));
-        zona.setFechaExpiracion(dto.getFechaExpiracion());
+        Zona zona = mapper.toEntity(dto, crearPoligonoValido(dto), admin);
 
         ZonaResponseDTO respuesta = toResponseConCoordenadas(repo.save(zona));
 
@@ -80,12 +77,7 @@ public class ZonaService extends GenericService<Zona, Integer> implements IZonaS
         Zona zona = repo.findById(zonaId)
             .orElseThrow(() -> new ModelNotFoundException("Zona no encontrada"));
 
-        zona.setNombre(dto.getNombre());
-        zona.setDescripcion(dto.getDescripcion());
-        zona.setTipoZona(dto.getTipoZona());
-        zona.setCapacidadMaxima(dto.getCapacidadMaxima());
-        zona.setFechaExpiracion(dto.getFechaExpiracion());
-        zona.setGeometria(crearPoligonoValido(dto));
+        mapper.actualizar(zona, dto, crearPoligonoValido(dto));
 
         ZonaResponseDTO respuesta = toResponseConCoordenadas(repo.save(zona));
         webSocketService.emitirZona("ZONA_ACTUALIZADA", respuesta);
@@ -98,7 +90,7 @@ public class ZonaService extends GenericService<Zona, Integer> implements IZonaS
         Zona zona = repo.findById(zonaId)
             .orElseThrow(() -> new ModelNotFoundException("Zona no encontrada"));
 
-        zona.setActiva(false);
+        mapper.cambiarActiva(zona, false);
         webSocketService.emitirZona("ZONA_DESACTIVADA",
             toResponseConCoordenadas(repo.save(zona)));
     }

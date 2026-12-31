@@ -8,7 +8,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
+import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -22,7 +24,7 @@ import com.example.Qatu.service.impl.UsuarioObservadorService;
 class ObservadorDuplicadosTest {
 
     @Mock private UsuarioObservadorRepo repo;
-    @Mock private UsuarioObservadorMapper mapper;
+    @Spy private UsuarioObservadorMapper mapper = Mappers.getMapper(UsuarioObservadorMapper.class);
     @Mock private PasswordEncoder passwordEncoder;
 
     @InjectMocks private UsuarioObservadorService service;

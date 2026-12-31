@@ -11,7 +11,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
+import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.example.Qatu.dto.ZonaRequestDTO;
@@ -27,7 +29,7 @@ import com.example.Qatu.service.impl.ZonaService;
 class ZonaPoligonoTest {
 
     @Mock private ZonaRepo repo;
-    @Mock private ZonaMapper mapper;
+    @Spy private ZonaMapper mapper = Mappers.getMapper(ZonaMapper.class);
     @Mock private AdministradorRepo administradorRepo;
     @Mock private WebSocketService webSocketService;
 
@@ -37,7 +39,6 @@ class ZonaPoligonoTest {
     @DisplayName("No se crea ni actualiza una zona cuyos lados se cruzan o que no tiene área")
     void poligonoInvalido() {
         when(administradorRepo.findById(1)).thenReturn(Optional.of(new Administrador()));
-        when(mapper.toEntity(any())).thenReturn(new Zona());
         when(repo.findById(1)).thenReturn(Optional.of(new Zona()));
 
         List<Double> inicio = List.of(0.0, 0.0);

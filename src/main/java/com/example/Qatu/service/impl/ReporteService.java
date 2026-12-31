@@ -46,13 +46,8 @@ public class ReporteService extends GenericService<Reporte, Integer> implements 
                     "Tu cuenta debe estar activa para enviar reportes");
         }
 
-        Reporte reporte = new Reporte();
-        reporte.setAsunto(dto.getAsunto());
-        reporte.setDescripcion(dto.getDescripcion());
-        reporte.setVendedor(vendedor);
-        // estado, createdAt y updatedAt los inicializa @PrePersist
-
-        return reporteMapper.toResponseDTO(repo.save(reporte));
+        return reporteMapper.toResponseDTO(
+                repo.save(reporteMapper.toEntity(dto, vendedor)));
     }
 
     @Override

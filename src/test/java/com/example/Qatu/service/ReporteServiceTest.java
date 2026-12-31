@@ -14,7 +14,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
+import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -41,8 +43,8 @@ class ReporteServiceTest {
     private ReporteRepo repo;
     @Mock
     private VendedorRepo vendedorRepo;
-    @Mock
-    private ReporteMapper reporteMapper;
+    @Spy
+    private ReporteMapper reporteMapper = Mappers.getMapper(ReporteMapper.class);
 
     @InjectMocks
     private ReporteService reporteService;

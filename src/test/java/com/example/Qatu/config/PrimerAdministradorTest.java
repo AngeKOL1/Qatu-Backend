@@ -1,5 +1,7 @@
 package com.example.Qatu.config;
 
+import org.mapstruct.factory.Mappers;
+import com.example.Qatu.mapper.AdministradorMapper;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -19,7 +21,8 @@ class PrimerAdministradorTest {
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(4);
 
     private void ejecutar(String email, String password) {
-        new PrimerAdministrador(repo, encoder, email, password).run(null);
+        new PrimerAdministrador(repo, encoder,
+                Mappers.getMapper(AdministradorMapper.class), email, password).run(null);
     }
 
     @Test

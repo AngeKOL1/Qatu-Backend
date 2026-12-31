@@ -14,7 +14,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.locationtech.jts.geom.Polygon;
 import org.mockito.InjectMocks;
+import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.example.Qatu.dto.ZonaRequestDTO;
@@ -36,7 +38,7 @@ import java.time.LocalDateTime;
 class ZonaServiceTest {
 
     @Mock private ZonaRepo repo;
-    @Mock private ZonaMapper mapper;
+    @Spy private ZonaMapper mapper = Mappers.getMapper(ZonaMapper.class);
     @Mock private AdministradorRepo administradorRepo;
     @Mock private WebSocketService webSocketService;
 
@@ -185,7 +187,6 @@ class ZonaServiceTest {
     @DisplayName("Crea una zona correctamente y emite evento WebSocket")
     void crearZona_exitoso() {
         when(administradorRepo.findById(1)).thenReturn(Optional.of(admin));
-        when(mapper.toEntity(requestDTO)).thenReturn(zona);
         when(repo.save(any())).thenReturn(zona);
         when(mapper.toResponseDTO(any())).thenReturn(responseDTO);
 
@@ -221,7 +222,6 @@ class ZonaServiceTest {
     @DisplayName("Asigna el administrador correctamente al crear la zona")
     void crearZona_asignaAdmin() {
         when(administradorRepo.findById(1)).thenReturn(Optional.of(admin));
-        when(mapper.toEntity(requestDTO)).thenReturn(zona);
         when(repo.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(mapper.toResponseDTO(any())).thenReturn(responseDTO);
 
@@ -237,7 +237,6 @@ class ZonaServiceTest {
     @DisplayName("Siempre emite WebSocket al crear zona")
     void crearZona_emiteWebSocket() {
         when(administradorRepo.findById(1)).thenReturn(Optional.of(admin));
-        when(mapper.toEntity(requestDTO)).thenReturn(zona);
         when(repo.save(any())).thenReturn(zona);
         when(mapper.toResponseDTO(any())).thenReturn(responseDTO);
 
