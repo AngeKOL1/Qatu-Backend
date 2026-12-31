@@ -35,3 +35,8 @@ build/
 *firebase*.json
 *adminsdk*.json
 firebase-credentials.json
+
+### Secretos locales ###
+.env
+.env.*
+!.env.example

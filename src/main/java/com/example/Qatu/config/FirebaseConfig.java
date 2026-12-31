@@ -5,7 +5,8 @@ import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.DefaultResourceLoader;
+import org.springframework.core.io.Resource;
 
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
@@ -30,7 +31,8 @@ public class FirebaseConfig {
 
         try {
             if (FirebaseApp.getApps().isEmpty()) {
-                ClassPathResource resource = new ClassPathResource(credentialsPath);
+                // Sin prefijo se busca en resources; con "file:", en el disco
+                Resource resource = new DefaultResourceLoader().getResource(credentialsPath);
 
                 if (!resource.exists()) {
                     log.warn("Archivo Firebase no encontrado: {} — FCM desactivado",

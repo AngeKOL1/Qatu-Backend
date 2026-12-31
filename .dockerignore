@@ -1,0 +1,9 @@
+# Nada de esto debe quedar dentro de la imagen
+.git
+.github
+.vscode
+target
+.env
+.env.*
+**/*firebase*.json
+**/*adminsdk*.json
