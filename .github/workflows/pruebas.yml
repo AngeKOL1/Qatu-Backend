@@ -35,6 +35,12 @@ jobs:
       - name: Compilar y ejecutar las pruebas
         run: sh mvnw -B -ntp verify
 
+      - name: Mostrar qué pruebas fallaron
+        if: failure()
+        run: |
+          grep -hE '(<<< (FAILURE|ERROR)!|^[A-Za-z.]*(Error|Exception):)' target/surefire-reports/*.txt \
+            | head -10 | sed 's/^/::error::/'
+
       - name: Iniciar el backend con una base vacía
         env:
           DB_USER: postgres
