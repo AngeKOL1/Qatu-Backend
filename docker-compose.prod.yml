@@ -1,0 +1,81 @@
+# Producción con HTTPS:
+#   docker compose -f docker-compose.prod.yml up -d --build
+# Pasos previos en DESPLIEGUE.md. Solo quedan abiertos los puertos 80 y 443.
+name: qatu-prod
+
+services:
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMINIO: ${DOMINIO:?Falta DOMINIO en el .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${WEB_DIST:?Falta WEB_DIST en el .env}:/srv:ro
+      - caddy_datos:/data
+    networks:
+      publica:
+      interna:
+        ipv4_address: 172.30.90.2
+    depends_on:
+      - qatu-backend
+
+  qatu-backend:
+    build: .
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://qatu-db:5432/qatu_db
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      QATU_CORS_ORIGENES: https://${DOMINIO}
+      # Solo se cree la IP que informa Caddy
+      QATU_PROXY: 172\.30\.90\.2
+      QATU_FIREBASE_CREDENTIALS_PATH: file:/run/secrets/firebase.json
+      TZ: America/Lima
+    volumes:
+      - ./secretos/qatu-app-firebase-adminsdk-fbsvc-8e06dd4949.json:/run/secrets/firebase.json:ro
+    networks:
+      - interna
+      - salida        # para enviar notificaciones con Firebase
+    depends_on:
+      qatu-db:
+        condition: service_healthy
+
+  # Sin puertos publicados: solo la alcanza el backend
+  qatu-db:
+    image: postgis/postgis:15-3.3
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: qatu_db
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db_datos:/var/lib/postgresql/data
+    networks:
+      - interna
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d qatu_db"]
+      interval: 5s
+      retries: 20
+
+networks:
+  publica:
+  salida:
+  interna:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.90.0/24
+          # Las IP automáticas salen de aquí, para no ocupar la de Caddy
+          ip_range: 172.30.90.128/25
+
+volumes:
+  caddy_datos:
+  db_datos:

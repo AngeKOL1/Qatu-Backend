@@ -1,0 +1,20 @@
+# Publicar Qatu con HTTPS
+
+Necesitas un servidor **Linux** con Docker y un dominio que apunte a su IP, con los puertos 80 y 443 abiertos.
+En Docker Desktop (Windows o Mac) funciona para probar, pero todos los usuarios aparecen con la misma IP.
+
+1. En el `.env` del panel web pon `VITE_API_URL=https://tu-dominio` y ejecuta `npm run build`.
+2. En el `.env` del backend define `DB_USER`, `DB_PASSWORD`, `JWT_SECRET`, `DOMINIO` y `WEB_DIST` (la carpeta `dist` del panel). Usa claves distintas a las de tu PC.
+3. Copia la clave de Firebase en `secretos/`.
+4. Inicia la base y carga una copia. En producción el backend no crea las tablas:
+
+   ```
+   docker compose -f docker-compose.prod.yml up -d qatu-db
+   docker compose -f docker-compose.prod.yml exec -T qatu-db pg_restore -U TU_DB_USER -d qatu_db --no-owner --clean --if-exists < copia.dump
+   ```
+
+5. Inicia todo: `docker compose -f docker-compose.prod.yml up -d --build`.
+6. En el `.env` de la app móvil pon `API_URL=https://tu-dominio` y ejecuta `flutter build appbundle --dart-define-from-file=.env`.
+
+Si delante de Caddy hay otro proxy (Cloudflare o el balanceador del proveedor), hay que indicarlo en
+`trusted_proxies` del `Caddyfile`. Si no, el límite de intentos verá la IP de ese proxy y no la de cada usuario.

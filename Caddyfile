@@ -1,0 +1,27 @@
+# Proxy HTTPS. Caddy pide y renueva el certificado solo.
+# DOMINIO viene del .env; con "localhost" usa un certificado de prueba.
+{$DOMINIO} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# API y mapa en tiempo real. Caddy descarta el X-Forwarded-For que envíe
+	# el cliente y pone la IP desde la que realmente se conecta.
+	@backend path /api/* /ws/*
+	handle @backend {
+		reverse_proxy qatu-backend:6060
+	}
+
+	# Panel web compilado
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
