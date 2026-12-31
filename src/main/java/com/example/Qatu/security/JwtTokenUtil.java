@@ -22,6 +22,7 @@ import java.util.stream.Collectors;
 public class JwtTokenUtil implements Serializable {
 
     private static final long serialVersionUID = 1L;
+    private static final String HUELLA = "huella";
     private final long JWT_TOKEN_VALIDITY = 5 * 60 * 60 * 1000L; // 5 horas
 
     @Value("${jwt.secret}")
@@ -45,6 +46,10 @@ public class JwtTokenUtil implements Serializable {
 
         if (idUsuario != null) {
             claims.put("idUsuario", idUsuario);
+        }
+
+        if (userDetails instanceof CustomUserDetails cuenta) {
+            claims.put(HUELLA, cuenta.getHuellaPassword());
         }
 
         return doGenerateToken(claims, userDetails.getUsername());
@@ -116,10 +121,18 @@ public class JwtTokenUtil implements Serializable {
             final String correo = getUsernameFromToken(token);
             return (correo != null &&
                     correo.equalsIgnoreCase(userDetails.getUsername()) &&
+                    tieneContrasenaVigente(token, userDetails) &&
                     !isTokenExpired(token));
         } catch (Exception ex) {
             return false;
         }
+    }
+
+    // La contraseña no cambió desde que se emitió el token
+    private boolean tieneContrasenaVigente(String token, UserDetails userDetails) {
+        return !(userDetails instanceof CustomUserDetails cuenta)
+                || cuenta.getHuellaPassword().equals(
+                        getClaimFromToken(token, claims -> claims.get(HUELLA, String.class)));
     }
 
     // Obtiene el rol con el que se emitió el token

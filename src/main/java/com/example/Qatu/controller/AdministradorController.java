@@ -1,16 +1,25 @@
 package com.example.Qatu.controller;
 
+import java.util.List;
+
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import com.example.Qatu.dto.ActualizarReporteDTO;
+import com.example.Qatu.dto.BuscarCuentaDTO;
 import com.example.Qatu.dto.CambiarEstadoVendedorDTO;
+import com.example.Qatu.dto.CodigoTemporalDTO;
+import com.example.Qatu.dto.CuentaRecuperableDTO;
+import com.example.Qatu.dto.GenerarCodigoDTO;
 import com.example.Qatu.dto.PaginaResponseDTO;
 import com.example.Qatu.dto.ReporteResponseDTO;
 import com.example.Qatu.dto.UmbralRequestDTO;
 import com.example.Qatu.dto.VendedorResponseDTO;
 import com.example.Qatu.models.enums.EstadoVendedor;
+import com.example.Qatu.security.CustomUserDetails;
 import com.example.Qatu.service.IAdministradorService;
+import com.example.Qatu.service.IRecuperacionService;
 import com.example.Qatu.service.impl.HeatmapService;
 
 import jakarta.validation.Valid;
@@ -23,6 +32,7 @@ public class AdministradorController {
 
     private final IAdministradorService administradorService;
     private final HeatmapService heatmapService;
+    private final IRecuperacionService recuperacionService;
 
     // ── Vendedores ────────────────────────────────────────────────────────────
 
@@ -69,6 +79,25 @@ public class AdministradorController {
         return ResponseEntity.ok(
                 administradorService.actualizarReporte(
                         id, dto.getEstado(), dto.getRespuesta()));
+    }
+
+    // ── Recuperación de contraseña ────────────────────────────────────────────
+    // Para quien no puede abrir su correo. El administrador comprueba su DNI en persona
+
+    // POST para que el DNI no quede en la URL
+    @PostMapping("/recuperacion/buscar")
+    public ResponseEntity<List<CuentaRecuperableDTO>> buscarCuenta(
+            @Valid @RequestBody BuscarCuentaDTO dto) {
+
+        return ResponseEntity.ok(recuperacionService.buscarPorDni(dto.getDni()));
+    }
+
+    @PostMapping("/recuperacion/codigo")
+    public ResponseEntity<CodigoTemporalDTO> generarCodigo(
+            @Valid @RequestBody GenerarCodigoDTO dto,
+            @AuthenticationPrincipal CustomUserDetails admin) {
+
+        return ResponseEntity.ok(recuperacionService.generarCodigo(dto, admin.getId()));
     }
 
     // PATCH /api/admin/heatmap/umbral

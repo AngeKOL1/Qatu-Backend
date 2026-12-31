@@ -4,7 +4,7 @@ Necesitas un servidor **Linux** con Docker y un dominio que apunte a su IP, con 
 En Docker Desktop (Windows o Mac) funciona para probar, pero todos los usuarios aparecen con la misma IP.
 
 1. En el `.env` del panel web pon `VITE_API_URL=https://tu-dominio` y ejecuta `npm run build`.
-2. En el `.env` del backend define `DB_USER`, `DB_PASSWORD`, `JWT_SECRET`, `DOMINIO` y `WEB_DIST` (la carpeta `dist` del panel). Usa claves distintas a las de tu PC.
+2. En el `.env` del backend define `DB_USER`, `DB_PASSWORD`, `JWT_SECRET`, `DOMINIO` y `WEB_DIST` (la carpeta `dist` del panel). Usa claves distintas a las de tu PC. Para recuperar contraseñas por correo, define también `QATU_CORREO_USUARIO` y `QATU_CORREO_CLAVE` (ver `.env.example`).
 3. Copia la clave de Firebase en `secretos/`.
 4. Elige cómo empieza la base:
    - **Vacía:** define `QATU_ADMIN_EMAIL` y `QATU_ADMIN_PASSWORD` en el `.env`. El backend crea las tablas, las categorías y ese administrador al iniciar.

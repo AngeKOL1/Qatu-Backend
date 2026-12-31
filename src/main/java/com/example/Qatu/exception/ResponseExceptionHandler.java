@@ -217,6 +217,17 @@ public class ResponseExceptionHandler {
                 .body(pd);
     }
 
+    @ExceptionHandler(ServicioNoDisponibleException.class)
+    public ProblemDetail handleServicioNoDisponible(
+            ServicioNoDisponibleException ex, WebRequest request) {
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(
+                HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+        pd.setTitle("Service Unavailable");
+        pd.setType(URI.create(request.getDescription(false)));
+        pd.setProperty(ERROR_TYPE_PROPERTY, "ServiceUnavailable");
+        return pd;
+    }
+
     @ExceptionHandler(UserDisabledException.class)
     public ProblemDetail handleUserDisabledException(UserDisabledException ex, WebRequest request) {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());

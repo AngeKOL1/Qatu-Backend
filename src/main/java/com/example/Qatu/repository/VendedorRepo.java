@@ -60,6 +60,21 @@ public interface VendedorRepo extends GenericRepo<Vendedor, Integer> {
     // Para autenticación
     Optional<CuentaProjection> findCuentaByEmail(String email);
 
+    // ── Recuperación de contraseña ────────────────────────────────────────────
+
+    Optional<CuentaProjection> findFirstCuentaByEmailIgnoreCaseOrderById(String email);
+
+    Optional<CuentaProjection> findCuentaById(Integer id);
+
+    Optional<CuentaProjection> findCuentaByDni(String dni);
+
+    // El teléfono deja de recibir avisos hasta que se inicie sesión de nuevo en él
+    @Transactional
+    @Modifying
+    @Query(value = "UPDATE vendedores SET password = :password, fcm_token = NULL WHERE id = :id",
+            nativeQuery = true)
+    void cambiarPassword(@Param("id") Integer id, @Param("password") String password);
+
     // ── Listados ──────────────────────────────────────────────────────────────
 
     @Query(SELECT_LISTADO + "ORDER BY v.createdAt DESC, v.id DESC")

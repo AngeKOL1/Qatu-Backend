@@ -49,11 +49,13 @@ public class JwtAuthenticator {
         return cuenta;
     }
 
-    // Para conexiones ya abiertas: la cuenta debe seguir existiendo y sin bloqueo
+    // Para conexiones ya abiertas: la cuenta debe seguir existiendo, sin bloqueo
+    // y con la misma contraseña
     public boolean sigueHabilitada(CustomUserDetails usuario) {
         return jwtUserDetailsService
                 .buscarCuentaDelToken(usuario.getUsername(), usuario.getRol(), usuario.getId())
                 .filter(CustomUserDetails::isEnabled)
+                .filter(actual -> actual.getHuellaPassword().equals(usuario.getHuellaPassword()))
                 .isPresent();
     }
 }

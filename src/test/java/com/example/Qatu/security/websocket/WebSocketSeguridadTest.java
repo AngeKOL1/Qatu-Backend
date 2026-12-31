@@ -202,14 +202,17 @@ class WebSocketSeguridadTest {
     }
 
     private String token() {
-        return jwtTokenUtil.generateToken(new CustomUserDetails(1, EMAIL, "x", "Ana",
-                "USUARIO_OBSERVADOR",
-                List.of(new SimpleGrantedAuthority("USUARIO_OBSERVADOR"))), 1);
+        return jwtTokenUtil.generateToken(cuenta(), 1);
+    }
+
+    private static CustomUserDetails cuenta() {
+        return new CustomUserDetails(1, EMAIL, "x", "Ana", "USUARIO_OBSERVADOR",
+                List.of(new SimpleGrantedAuthority("USUARIO_OBSERVADOR")));
     }
 
     private String token(String rol, int id, long milisegundos) {
         return Jwts.builder()
-                .claims(Map.of("role", rol, "idUsuario", id))
+                .claims(Map.of("role", rol, "idUsuario", id, "huella", cuenta().getHuellaPassword()))
                 .subject(EMAIL)
                 .expiration(new Date(System.currentTimeMillis() + milisegundos))
                 .signWith(Keys.hmacShaKeyFor(secreto.getBytes(StandardCharsets.UTF_8)))
@@ -461,9 +464,24 @@ class WebSocketSeguridadTest {
     }
 
     @Test
+    @DisplayName("Al cambiar la contraseña, la revisión cierra las conexiones abiertas con la anterior")
+    void revision_contrasenaCambiada() throws Exception {
+        Cliente cliente = conectado();
+        CuentaObservadorProjection cambiada = mock(CuentaObservadorProjection.class);
+        when(cambiada.getId()).thenReturn(1);
+        when(cambiada.getEmail()).thenReturn(EMAIL);
+        when(cambiada.getPassword()).thenReturn("y");
+        when(cambiada.getEstado()).thenReturn(EstadoObservador.ACTIVO);
+        when(observadorRepo.findCuentaByEmail(EMAIL)).thenReturn(Optional.of(cambiada));
+
+        revision.cerrarSesionesInvalidas();
+        assertTrue(cliente.cerrado.await(8, TimeUnit.SECONDS));
+    }
+
+    @Test
     @DisplayName("Al vencer el token no se puede escuchar más y la revisión cierra la conexión")
     void revision_vencido() throws Exception {
-        String corto = "Bearer " + token("USUARIO_OBSERVADOR", 1, 3000);
+        String corto = "Bearer " + token("USUARIO_OBSERVADOR", 1, 6000);
         Cliente inactivo = abrir(corto);
         Cliente nuevo = abrir(corto);
         inactivo.esperaConexion();

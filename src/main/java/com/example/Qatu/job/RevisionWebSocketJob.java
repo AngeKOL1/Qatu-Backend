@@ -15,7 +15,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 // El token solo se valida al conectarse. Esta revisión cierra las conexiones
-// cuyo token venció o cuya cuenta se bloqueó o eliminó después.
+// cuyo token venció o cuya cuenta se bloqueó, se eliminó o cambió de contraseña después.
 @Component
 @RequiredArgsConstructor
 @Slf4j
@@ -45,7 +45,8 @@ public class RevisionWebSocketJob {
 
     private boolean sigueHabilitada(CuentaAutenticada cuenta, Map<String, Boolean> revisadas) {
         CustomUserDetails usuario = cuenta.usuario();
-        String clave = usuario.getRol() + ":" + usuario.getId() + ":" + usuario.getUsername();
+        String clave = usuario.getRol() + ":" + usuario.getId() + ":" + usuario.getUsername()
+                + ":" + usuario.getHuellaPassword();
         return revisadas.computeIfAbsent(
                 clave, k -> jwtAuthenticator.sigueHabilitada(usuario));
     }

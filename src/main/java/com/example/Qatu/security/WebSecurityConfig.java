@@ -95,6 +95,8 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/auth/register/vendedor").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/register/observador").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/recuperacion/codigo").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/recuperacion/contrasena").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/categorias").permitAll()
 
                 // Productos de vendedores

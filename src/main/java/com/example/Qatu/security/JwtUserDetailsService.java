@@ -8,13 +8,16 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 import com.example.Qatu.models.enums.EstadoObservador;
+import com.example.Qatu.models.enums.RolCuenta;
 import com.example.Qatu.repository.VendedorRepo;
 import com.example.Qatu.repository.UsuarioObservadorRepo;
 import com.example.Qatu.repository.AdministradorRepo;
+import com.example.Qatu.repository.projection.CuentaObservadorProjection;
 import com.example.Qatu.repository.projection.CuentaProjection;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -53,22 +56,55 @@ public class JwtUserDetailsService implements UserDetailsService {
         return cuenta.filter(c -> id.equals(c.getId()));
     }
 
+    // ── Recuperación de contraseña ────────────────────────────────────────────
+
+    // Sin distinguir mayúsculas, igual que al registrarse
+    public Optional<CustomUserDetails> buscarPorEmail(String email) {
+        return vendedorRepo.findFirstCuentaByEmailIgnoreCaseOrderById(email).map(this::deVendedor)
+                .or(() -> observadorRepo.findFirstCuentaByEmailIgnoreCaseOrderById(email).map(this::deObservador))
+                .or(() -> adminRepo.findFirstCuentaByEmailIgnoreCaseOrderById(email).map(this::deAdministrador));
+    }
+
+    public Optional<CustomUserDetails> buscarPorId(RolCuenta rol, Integer id) {
+        return switch (rol) {
+            case VENDEDOR -> vendedorRepo.findCuentaById(id).map(this::deVendedor);
+            case USUARIO_OBSERVADOR -> observadorRepo.findCuentaById(id).map(this::deObservador);
+            case ADMIN -> adminRepo.findCuentaById(id).map(this::deAdministrador);
+        };
+    }
+
+    // Una persona puede tener una cuenta de vendedor y otra de observador
+    public List<CustomUserDetails> buscarPorDni(String dni) {
+        return Stream.concat(
+                vendedorRepo.findCuentaByDni(dni).map(this::deVendedor).stream(),
+                observadorRepo.findCuentaByDni(dni).map(this::deObservador).stream())
+                .toList();
+    }
+
     // ── Búsqueda por tabla ────────────────────────────────────────────────────
 
     private Optional<CustomUserDetails> buscarVendedor(String email) {
-        return vendedorRepo.findCuentaByEmail(email)
-                .map(c -> crear(c, "VENDEDOR", true));
+        return vendedorRepo.findCuentaByEmail(email).map(this::deVendedor);
     }
 
     private Optional<CustomUserDetails> buscarObservador(String email) {
-        return observadorRepo.findCuentaByEmail(email)
-                .map(c -> crear(c, "USUARIO_OBSERVADOR",
-                        c.getEstado() != EstadoObservador.BLOQUEADO));
+        return observadorRepo.findCuentaByEmail(email).map(this::deObservador);
     }
 
     private Optional<CustomUserDetails> buscarAdministrador(String email) {
-        return adminRepo.findCuentaByEmail(email)
-                .map(c -> crear(c, "ADMIN", true));
+        return adminRepo.findCuentaByEmail(email).map(this::deAdministrador);
+    }
+
+    private CustomUserDetails deVendedor(CuentaProjection cuenta) {
+        return crear(cuenta, "VENDEDOR", true);
+    }
+
+    private CustomUserDetails deObservador(CuentaObservadorProjection cuenta) {
+        return crear(cuenta, "USUARIO_OBSERVADOR", cuenta.getEstado() != EstadoObservador.BLOQUEADO);
+    }
+
+    private CustomUserDetails deAdministrador(CuentaProjection cuenta) {
+        return crear(cuenta, "ADMIN", true);
     }
 
     private CustomUserDetails crear(CuentaProjection cuenta, String rol, boolean habilitado) {

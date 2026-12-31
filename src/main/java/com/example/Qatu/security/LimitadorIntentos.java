@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 import com.example.Qatu.config.LimiteIntentosConfig;
 import com.example.Qatu.exception.TooManyAttemptsException;
 
-// Limita los intentos de inicio de sesión y registro.
+// Limita los intentos de inicio de sesión, registro y recuperación de contraseña.
 // Guarda los conteos en memoria: se pierden al reiniciar y no se comparten
 // entre varias instancias del backend.
 @Component
@@ -60,6 +60,22 @@ public class LimitadorIntentos {
         contar("registro:" + ip, config.getRegistroPorIp(), config.getVentanaRegistro());
     }
 
+    // Cuenta también los correos sin cuenta: el límite no revela cuáles existen
+    public void iniciarRecuperacion(String ip, String email) {
+        contar("recuperar:" + ip, config.getRecuperacionPorIp(), config.getVentanaRecuperacion());
+        contar("recuperar-cuenta:" + normalizar(email),
+                config.getRecuperacionPorCuenta(), config.getVentanaRecuperacion());
+    }
+
+    public void iniciarCodigo(String ip) {
+        contar("codigo:" + ip, config.getCodigoPorIp(), config.getVentanaCodigo());
+    }
+
+    // Solo cuentan los códigos equivocados
+    public void codigoCorrecto(String ip) {
+        descontar("codigo:" + ip);
+    }
+
     @Scheduled(fixedDelay = 300000)
     public void borrarVencidos() {
         Instant ahora = reloj.instant();
@@ -92,6 +108,10 @@ public class LimitadorIntentos {
     }
 
     private String claveCuenta(String ip, String email) {
-        return "login:" + ip + ":" + email.trim().toLowerCase(Locale.ROOT);
+        return "login:" + ip + ":" + normalizar(email);
+    }
+
+    private String normalizar(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 }

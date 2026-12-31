@@ -23,4 +23,13 @@ public class LimiteIntentosConfig {
 
     private int registroPorIp = 30;
     private Duration ventanaRegistro = Duration.ofHours(1);
+
+    // Correos con código que puede pedir una cuenta, desde cualquier IP
+    private int recuperacionPorCuenta = 3;
+    private int recuperacionPorIp = 20;
+    private Duration ventanaRecuperacion = Duration.ofHours(1);
+
+    // Códigos equivocados desde una IP. Cada código admite además 5 intentos
+    private int codigoPorIp = 30;
+    private Duration ventanaCodigo = Duration.ofMinutes(15);
 }

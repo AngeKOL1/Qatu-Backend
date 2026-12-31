@@ -37,10 +37,13 @@ public class AuthService {
         // 2. Usar la misma cuenta que se acaba de autenticar, sin volver a buscarla
         CustomUserDetails userDetails = (CustomUserDetails) autenticacion.getPrincipal();
 
-        // 3. Generar token con id incluido
+        return iniciarSesion(userDetails);
+    }
+
+    // Emite el token de una cuenta ya comprobada
+    public LoginResponseDTO iniciarSesion(CustomUserDetails userDetails) {
         String token = jwtTokenUtil.generateToken(userDetails, userDetails.getId());
 
-        // 4. Armar respuesta
         return LoginResponseDTO.builder()
             .token(token)
             .id(userDetails.getId())
