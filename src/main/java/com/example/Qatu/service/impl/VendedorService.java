@@ -105,9 +105,13 @@ public class VendedorService extends GenericService<Vendedor, Integer> implement
     }
 
     @Override
+    @Transactional
     public void actualizarFcmToken(Integer vendedorId, String fcmToken) {
         Vendedor vendedor = repo.findById(vendedorId)
                 .orElseThrow(() -> new ModelNotFoundException("Vendedor no encontrado"));
+        if (fcmToken != null) {
+            repo.quitarFcmTokenDeOtros(vendedorId, fcmToken);
+        }
         vendedor.setFcmToken(fcmToken);
         repo.save(vendedor);
     }

@@ -36,7 +36,8 @@ public interface ZonaRepo extends GenericRepo<Zona, Integer> {
 
     // Devuelve como máximo una zona; si se cruzan varias, gana la restringida
     @Query(value = ConsultasCompartidas.UBICACIONES_VIGENTES + """
-            SELECT z.tipo_zona AS tipoZona,
+            SELECT z.id AS id,
+                   z.tipo_zona AS tipoZona,
                    z.capacidad_maxima AS capacidadMaxima,
                    (
                        SELECT COUNT(*) FROM vigentes u

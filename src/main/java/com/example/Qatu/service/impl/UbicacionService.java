@@ -40,7 +40,7 @@ public class UbicacionService extends GenericService<Ubicacion, Integer>
         private final SugerenciaDeReasignacionService sugerenciaService;
         private final UmbralConfig umbralConfig;
         private final ZonaRepo zonaRepo;
-        private final FcmService fcmService;
+        private final AvisoZonaService avisoZonaService;
 
         @Override
         protected UbicacionRepo getRepo() {
@@ -126,38 +126,19 @@ public class UbicacionService extends GenericService<Ubicacion, Integer>
 
                 List<ZonaOcupacionProjectionDTO> zonas = zonaRepo.findZonasConOcupacionEnPunto(lat, lng);
 
+                if (zonas.stream().noneMatch(z -> "RESTRINGIDA".equals(z.getTipoZona()))) {
+                        avisoZonaService.fueraDeZonaRestringida(vendedor);
+                }
+
                 if (!zonas.isEmpty()) {
                         for (ZonaOcupacionProjectionDTO zona : zonas) {
 
-                                // Zona RESTRINGIDA → notificar inmediatamente
+                                // Zona RESTRINGIDA → un aviso por entrada
                                 if ("RESTRINGIDA".equals(zona.getTipoZona())) {
-                                        log.info("Vendedor {} entró a zona RESTRINGIDA", vendedorId);
+                                        log.info("Vendedor {} en zona RESTRINGIDA", vendedorId);
 
-                                        List<Zona> zonasDisponibles = zonaRepo
-                                                        .findZonasReasignacionDisponibles(lat, lng);
-
-                                        if (!zonasDisponibles.isEmpty()
-                                                        && vendedor.getFcmToken() != null) {
-                                                Zona zonaAlternativa = zonasDisponibles.get(0);
-                                                double[] destino = GeoUtils.calcularCentroide(
-                                                                zonaAlternativa.getGeometria());
-
-                                                fcmService.enviarNotificacionConRuta(
-                                                                vendedor.getFcmToken(),
-                                                                "Zona restringida",
-                                                                "Estás en una zona donde no está permitido vender. " +
-                                                                                "Te sugerimos moverte a: "
-                                                                                + zonaAlternativa.getNombre(),
-                                                                destino[0],
-                                                                destino[1]);
-                                        } else if (vendedor.getFcmToken() != null) {
-                                                fcmService.enviarNotificacion(
-                                                                vendedor.getFcmToken(),
-                                                                "Zona restringida",
-                                                                "Estás en una zona donde no está permitido vender. " +
-                                                                                "Por favor reubícate.",
-                                                                "ZONA_RESTRINGIDA");
-                                        }
+                                        avisoZonaService.entrarEnZonaRestringida(
+                                                        vendedor, zona.getId(), lat, lng);
                                         return;
                                 }
 

@@ -2,7 +2,8 @@ services:
 
   # ── Backend Spring Boot ─────────────────────────────────────────────
   # docker compose up -d --build
-  # Usa la base de datos publicada en el puerto 5433 de tu máquina.
+  # Para usarlo desde VS Code, inicia solo la base y las copias:
+  # docker compose up -d qatu-db qatu-respaldos
   qatu-backend:
     build: .
     container_name: qatu-backend
@@ -10,7 +11,7 @@ services:
     ports:
       - "6060:6060"
     environment:
-      DB_URL: jdbc:postgresql://host.docker.internal:5433/qatu_db
+      DB_URL: jdbc:postgresql://qatu-db:5432/qatu_db
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
@@ -21,17 +22,16 @@ services:
       QATU_CORS_ORIGENES: ${QATU_CORS_ORIGENES:-http://localhost:5173,http://localhost:3000}
       QATU_FIREBASE_CREDENTIALS_PATH: file:/run/secrets/firebase.json
       TZ: America/Lima      # las fechas se guardan en hora local
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    depends_on:
+      qatu-db:
+        condition: service_healthy
     volumes:
       # La clave se lee desde tu máquina: no queda dentro de la imagen
       - ./secretos/qatu-app-firebase-adminsdk-fbsvc-8e06dd4949.json:/run/secrets/firebase.json:ro
 
   # ── Base de datos PostgreSQL + PostGIS ──────────────────────────────
-  # Solo para una instalación nueva: docker compose --profile db up -d
-  # Si ya tienes el contenedor qatu-db, inícialo con: docker start qatu-db
+  # Solo se puede abrir desde esta PC (localhost:5433), no desde la red.
   qatu-db:
-    profiles: ["db"]
     image: postgis/postgis:15-3.3
     container_name: qatu-db
     restart: unless-stopped
@@ -40,10 +40,41 @@ services:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - qatu_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d qatu_db"]
+      interval: 5s
+      retries: 20
+
+  # Una copia al día en RESPALDOS_DIR; conserva las 14 últimas (ver DESPLIEGUE.md)
+  qatu-respaldos:
+    image: postgis/postgis:15-3.3
+    container_name: qatu-respaldos
+    restart: unless-stopped
+    init: true
+    entrypoint: ["sh", "/respaldar.sh"]
+    environment:
+      PGHOST: qatu-db
+      PGDATABASE: qatu_db
+      PGUSER: ${DB_USER}
+      PGPASSWORD: ${DB_PASSWORD}
+      COPIAS: 14
+      TZ: America/Lima
+    volumes:
+      - ./respaldos/respaldar.sh:/respaldar.sh:ro
+      - ${RESPALDOS_DIR:-../respaldos-bd}:/respaldos
+    depends_on:
+      qatu-db:
+        condition: service_healthy
+    healthcheck:
+      # "unhealthy" si pasaron más de 26 horas sin una copia nueva
+      test: ["CMD-SHELL", "find /respaldos -name 'qatu_db-auto-*.dump' -mmin -1560 | grep -q ."]
+      interval: 5m
+      start_period: 2m
 
 volumes:
   qatu_postgres_data:
     name: qatu_postgres_data
+    external: true   # tiene tus datos: Compose no lo crea ni lo borra. En otra PC: docker volume create qatu_postgres_data

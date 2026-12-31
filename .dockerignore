@@ -11,3 +11,4 @@ secretos
 Caddyfile
 docker-compose*.yml
 *.md
+respaldos

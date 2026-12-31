@@ -24,7 +24,7 @@ import com.example.Qatu.models.enums.EstadoVendedor;
 import com.example.Qatu.repository.UbicacionRepo;
 import com.example.Qatu.repository.VendedorRepo;
 import com.example.Qatu.repository.ZonaRepo;
-import com.example.Qatu.service.impl.FcmService;
+import com.example.Qatu.service.impl.AvisoZonaService;
 import com.example.Qatu.service.impl.HeatmapService;
 import com.example.Qatu.service.impl.SugerenciaDeReasignacionService;
 import com.example.Qatu.service.impl.UbicacionService;
@@ -39,7 +39,7 @@ class UbicacionPrivacidadTest {
     @Mock private SugerenciaDeReasignacionService sugerenciaService;
     @Mock private UmbralConfig umbralConfig;
     @Mock private ZonaRepo zonaRepo;
-    @Mock private FcmService fcmService;
+    @Mock private AvisoZonaService avisoZonaService;
 
     @InjectMocks private UbicacionService service;
 

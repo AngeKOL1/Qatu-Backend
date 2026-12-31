@@ -31,7 +31,7 @@ import com.example.Qatu.models.enums.Movilidad;
 import com.example.Qatu.repository.UbicacionRepo;
 import com.example.Qatu.repository.VendedorRepo;
 import com.example.Qatu.repository.ZonaRepo;
-import com.example.Qatu.service.impl.FcmService;
+import com.example.Qatu.service.impl.AvisoZonaService;
 import com.example.Qatu.service.impl.HeatmapService;
 import com.example.Qatu.service.impl.SugerenciaDeReasignacionService;
 import com.example.Qatu.service.impl.UbicacionService;
@@ -47,7 +47,7 @@ class UbicacionServiceTest {
     @Mock private SugerenciaDeReasignacionService sugerenciaService;
     @Mock private UmbralConfig umbralConfig;
     @Mock private ZonaRepo zonaRepo;
-    @Mock private FcmService fcmService;
+    @Mock private AvisoZonaService avisoZonaService;
 
     @InjectMocks
     private UbicacionService ubicacionService;
@@ -259,8 +259,7 @@ class UbicacionServiceTest {
     void actualizarUbicacion_zonaRestringida() {
         ZonaOcupacionProjectionDTO zonaRestringida = mock(ZonaOcupacionProjectionDTO.class);
         when(zonaRestringida.getTipoZona()).thenReturn("RESTRINGIDA");
-
-        vendedor.setFcmToken("token-test");
+        when(zonaRestringida.getId()).thenReturn(7);
 
         Ubicacion guardada = new Ubicacion();
         guardada.setId(10);
@@ -274,17 +273,10 @@ class UbicacionServiceTest {
         when(repo.contarEnRadio(anyDouble(), anyDouble(), anyDouble())).thenReturn(3);
         when(zonaRepo.findZonasConOcupacionEnPunto(anyDouble(), anyDouble()))
             .thenReturn(List.of(zonaRestringida));
-        when(zonaRepo.findZonasReasignacionDisponibles(anyDouble(), anyDouble()))
-            .thenReturn(List.of());
-
         ubicacionService.actualizarUbicacion(1, dto);
 
-        verify(fcmService, times(1)).enviarNotificacion(
-            eq("token-test"),
-            eq("Zona restringida"),
-            any(),
-            eq("ZONA_RESTRINGIDA")
-        );
+        verify(avisoZonaService).entrarEnZonaRestringida(eq(vendedor), eq(7), anyDouble(), anyDouble());
+        verify(avisoZonaService, never()).fueraDeZonaRestringida(any());
     }
 
     @Test
@@ -310,6 +302,7 @@ class UbicacionServiceTest {
 
         ubicacionService.actualizarUbicacion(1, dto);
 
+        verify(avisoZonaService).fueraDeZonaRestringida(vendedor);
         verify(sugerenciaService, times(1))
             .evaluarYEnviarRutaSugerida(eq(1), anyDouble(), anyDouble());
     }

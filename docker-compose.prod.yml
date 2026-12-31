@@ -67,6 +67,33 @@ services:
       interval: 5s
       retries: 20
 
+  # Una copia al día en RESPALDOS_DIR; conserva las 14 últimas (ver DESPLIEGUE.md)
+  qatu-respaldos:
+    image: postgis/postgis:15-3.3
+    restart: unless-stopped
+    init: true
+    entrypoint: ["sh", "/respaldar.sh"]
+    environment:
+      PGHOST: qatu-db
+      PGDATABASE: qatu_db
+      PGUSER: ${DB_USER}
+      PGPASSWORD: ${DB_PASSWORD}
+      COPIAS: 14
+      TZ: America/Lima
+    volumes:
+      - ./respaldos/respaldar.sh:/respaldar.sh:ro
+      - ${RESPALDOS_DIR:-../respaldos-bd}:/respaldos
+    networks:
+      - interna
+    depends_on:
+      qatu-db:
+        condition: service_healthy
+    healthcheck:
+      # "unhealthy" si pasaron más de 26 horas sin una copia nueva
+      test: ["CMD-SHELL", "find /respaldos -name 'qatu_db-auto-*.dump' -mmin -1560 | grep -q ."]
+      interval: 5m
+      start_period: 2m
+
 networks:
   publica:
   salida:

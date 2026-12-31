@@ -25,3 +25,16 @@ Si delante de Caddy hay otro proxy (Cloudflare o el balanceador del proveedor), 
 
 Cada cambio de tablas es un archivo nuevo en `src/main/resources/db/migration`, por ejemplo `V3__descripcion.sql`.
 Se aplica solo al iniciar el backend. No edites uno que ya se aplicó, y haz una copia antes de publicar.
+
+## Copias de seguridad
+
+`qatu-respaldos` guarda una copia al día en `RESPALDOS_DIR` (por defecto `../respaldos-bd`) y conserva las 14 últimas.
+Comprueba su estado con `docker ps`: si dice `unhealthy`, pasaron más de 26 horas sin una copia nueva.
+Las copias tienen datos personales y están en el mismo disco que la base: guarda también una fuera de ese equipo.
+
+Para restaurar una, primero cárgala en una base aparte y revísala:
+
+```
+docker exec qatu-db createdb -U postgres qatu_revision
+docker exec qatu-respaldos pg_restore -d qatu_revision --no-owner /respaldos/NOMBRE.dump
+```

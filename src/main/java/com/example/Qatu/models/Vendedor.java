@@ -74,6 +74,12 @@ public class Vendedor {
     @ToString.Exclude
     private String fcmToken;
 
+    // Último aviso de zona restringida enviado. Solo los cambia AvisoZonaService
+    @Column(insertable = false, updatable = false)
+    private Integer avisoZonaId;
+    @Column(insertable = false, updatable = false)
+    private LocalDateTime avisoZonaSalida;
+
 
     @ToString.Exclude
     @ManyToOne(fetch = FetchType.LAZY)

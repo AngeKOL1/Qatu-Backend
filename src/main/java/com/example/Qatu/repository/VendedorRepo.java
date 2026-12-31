@@ -1,5 +1,8 @@
 package com.example.Qatu.repository;
 
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.jpa.repository.Modifying;
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -75,4 +78,35 @@ public interface VendedorRepo extends GenericRepo<Vendedor, Integer> {
     @Query(SELECT_MAPA + "AND LOWER(c.nombre) = LOWER(:categoria) ORDER BY v.id")
     Page<VendedorMapaProjection> findEnMapaByCategoria(
             @Param("categoria") String categoria, Pageable pageable);
+
+    // ── Avisos de zona restringida ────────────────────────────────────────────
+    // Cambian solo sus columnas, para no pisar otros cambios del vendedor
+
+    @Transactional
+    @Modifying
+    @Query(value = """
+            UPDATE vendedores SET aviso_zona_id = :zonaId, aviso_zona_salida = NULL
+            WHERE id = :id
+            """, nativeQuery = true)
+    void marcarAvisoZona(@Param("id") Integer id, @Param("zonaId") Integer zonaId);
+
+    @Transactional
+    @Modifying
+    @Query(value = "UPDATE vendedores SET aviso_zona_salida = :ahora WHERE id = :id",
+            nativeQuery = true)
+    void marcarSalidaZona(@Param("id") Integer id, @Param("ahora") LocalDateTime ahora);
+
+    // El token ya no sirve. Si el teléfono registró otro mientras tanto, se conserva
+    @Transactional
+    @Modifying
+    @Query(value = "UPDATE vendedores SET fcm_token = NULL WHERE id = :id AND fcm_token = :token",
+            nativeQuery = true)
+    void borrarFcmToken(@Param("id") Integer id, @Param("token") String token);
+
+    // Un teléfono recibe solo los avisos de la última cuenta que inició sesión en él
+    @Transactional
+    @Modifying
+    @Query(value = "UPDATE vendedores SET fcm_token = NULL WHERE id <> :id AND fcm_token = :token",
+            nativeQuery = true)
+    void quitarFcmTokenDeOtros(@Param("id") Integer id, @Param("token") String token);
 }
