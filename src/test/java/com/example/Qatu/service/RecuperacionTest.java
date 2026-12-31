@@ -13,20 +13,24 @@ import java.time.LocalTime;
 import java.util.Properties;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -73,6 +77,7 @@ class RecuperacionTest {
     @Autowired private UsuarioObservadorRepo observadorRepo;
     @Autowired private AdministradorRepo administradorRepo;
     @Autowired private CategoriaRepo categoriaRepo;
+    @Autowired @Qualifier("correoExecutor") private ThreadPoolTaskExecutor correoExecutor;
     @MockitoBean private JavaMailSender mailSender;
     @MockitoBean private InactividadVendedorJob job;
 
@@ -85,6 +90,16 @@ class RecuperacionTest {
     private Vendedor vendedor;
     private UsuarioObservador observador;
     private Administrador admin;
+
+    // Un correo pendiente usaría el simulador mientras la prueba siguiente lo configura
+    @AfterEach
+    void esperarEnvios() throws InterruptedException {
+        ThreadPoolExecutor hilos = correoExecutor.getThreadPoolExecutor();
+        for (int i = 0; hilos.getCompletedTaskCount() < hilos.getTaskCount(); i++) {
+            assertTrue(i < 400, "Quedaron correos sin enviar");
+            Thread.sleep(20);
+        }
+    }
 
     @BeforeEach
     void setUp() {
