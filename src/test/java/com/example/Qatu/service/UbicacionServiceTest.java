@@ -19,11 +19,12 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.example.Qatu.config.UmbralConfig;
+import com.example.Qatu.config.HeatmapConfig;
 import com.example.Qatu.dto.UbicacionRequestDTO;
 import com.example.Qatu.dto.UbicacionResponseDTO;
 import com.example.Qatu.dto.ZonaOcupacionProjectionDTO;
 import com.example.Qatu.exception.ModelNotFoundException;
+import com.example.Qatu.models.UmbralHeatmap;
 import com.example.Qatu.models.Ubicacion;
 import com.example.Qatu.models.Vendedor;
 import com.example.Qatu.models.enums.EstadoVendedor;
@@ -45,7 +46,7 @@ class UbicacionServiceTest {
     @Mock private IWebSoketSevice webSocketService;
     @Mock private HeatmapService heatmapService;
     @Mock private SugerenciaDeReasignacionService sugerenciaService;
-    @Mock private UmbralConfig umbralConfig;
+    @Mock private HeatmapConfig heatmapConfig;
     @Mock private ZonaRepo zonaRepo;
     @Mock private AvisoZonaService avisoZonaService;
 
@@ -80,7 +81,8 @@ class UbicacionServiceTest {
     @Test
     @DisplayName("Actualiza ubicación correctamente cuando el vendedor está activo")
     void actualizarUbicacion_exitoso() {
-        when(umbralConfig.getUmbralRojo()).thenReturn(10);
+        when(heatmapService.obtenerUmbral())
+            .thenReturn(new UmbralHeatmap(1, 10, 5, null, null));
         mockSinZonas();
 
         Ubicacion ubicacionGuardada = new Ubicacion();
@@ -139,7 +141,8 @@ class UbicacionServiceTest {
     @Test
     @DisplayName("Desactiva la ubicación anterior antes de guardar la nueva")
     void actualizarUbicacion_desactivaAnterior() {
-        when(umbralConfig.getUmbralRojo()).thenReturn(10);
+        when(heatmapService.obtenerUmbral())
+            .thenReturn(new UmbralHeatmap(1, 10, 5, null, null));
         mockSinZonas();
 
         Ubicacion nueva = new Ubicacion();
@@ -163,7 +166,8 @@ class UbicacionServiceTest {
     @Test
     @DisplayName("Las coordenadas del Point se guardan con el orden correcto (lng, lat)")
     void actualizarUbicacion_coordenadasCorrectas() {
-        when(umbralConfig.getUmbralRojo()).thenReturn(10);
+        when(heatmapService.obtenerUmbral())
+            .thenReturn(new UmbralHeatmap(1, 10, 5, null, null));
         mockSinZonas();
 
         when(vendedorRepo.findById(1)).thenReturn(Optional.of(vendedor));
@@ -189,7 +193,8 @@ class UbicacionServiceTest {
     @Test
     @DisplayName("Emite evento WebSocket después de actualizar ubicación")
     void actualizarUbicacion_emiteWebSocket() {
-        when(umbralConfig.getUmbralRojo()).thenReturn(10);
+        when(heatmapService.obtenerUmbral())
+            .thenReturn(new UmbralHeatmap(1, 10, 5, null, null));
         mockSinZonas();
 
         Ubicacion guardada = new Ubicacion();
@@ -211,7 +216,8 @@ class UbicacionServiceTest {
     @Test
     @DisplayName("Evalúa sugerencia cuando no hay zona y se supera umbral global")
     void actualizarUbicacion_evaluaSugerenciaEnZonaRoja() {
-        when(umbralConfig.getUmbralRojo()).thenReturn(10);
+        when(heatmapService.obtenerUmbral())
+            .thenReturn(new UmbralHeatmap(1, 10, 5, null, null));
         mockSinZonas();
 
         Ubicacion guardada = new Ubicacion();
@@ -234,7 +240,8 @@ class UbicacionServiceTest {
     @Test
     @DisplayName("No evalúa sugerencia cuando la zona no supera el umbral rojo")
     void actualizarUbicacion_noEvaluaSugerenciaZonaVerde() {
-        when(umbralConfig.getUmbralRojo()).thenReturn(10);
+        when(heatmapService.obtenerUmbral())
+            .thenReturn(new UmbralHeatmap(1, 10, 5, null, null));
         mockSinZonas();
 
         Ubicacion guardada = new Ubicacion();

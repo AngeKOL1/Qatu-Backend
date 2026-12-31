@@ -16,9 +16,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.example.Qatu.config.UmbralConfig;
+import com.example.Qatu.config.HeatmapConfig;
 import com.example.Qatu.dto.UbicacionRequestDTO;
 import com.example.Qatu.dto.ZonaOcupacionProjectionDTO;
+import com.example.Qatu.models.UmbralHeatmap;
 import com.example.Qatu.models.Vendedor;
 import com.example.Qatu.models.enums.EstadoVendedor;
 import com.example.Qatu.repository.UbicacionRepo;
@@ -37,7 +38,7 @@ class UbicacionPrivacidadTest {
     @Mock private IWebSoketSevice webSocketService;
     @Mock private HeatmapService heatmapService;
     @Mock private SugerenciaDeReasignacionService sugerenciaService;
-    @Mock private UmbralConfig umbralConfig;
+    @Mock private HeatmapConfig heatmapConfig;
     @Mock private ZonaRepo zonaRepo;
     @Mock private AvisoZonaService avisoZonaService;
 
@@ -55,8 +56,9 @@ class UbicacionPrivacidadTest {
         when(repo.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(repo.contarEnRadio(anyDouble(), anyDouble(), eq(250.0))).thenReturn(12);
         when(zonaRepo.findZonasConOcupacionEnPunto(anyDouble(), anyDouble())).thenReturn(List.of());
-        lenient().when(umbralConfig.getUmbralRojo()).thenReturn(10);
-        when(umbralConfig.getRadioMetros()).thenReturn(250); // usa el radio configurado
+        lenient().when(heatmapService.obtenerUmbral())
+            .thenReturn(new UmbralHeatmap(1, 10, 5, null, null));
+        when(heatmapConfig.getRadioMetros()).thenReturn(250); // usa el radio configurado
     }
 
     @Test

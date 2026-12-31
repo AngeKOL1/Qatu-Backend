@@ -27,6 +27,10 @@ import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDateTime;
+import com.example.Qatu.service.impl.HeatmapService;
+import com.example.Qatu.dto.HeatmapResponseDTO;
+import com.example.Qatu.dto.UmbralRequestDTO;
 import com.example.Qatu.dto.CategoriaResponseDTO;
 import com.example.Qatu.dto.PaginaResponseDTO;
 import com.example.Qatu.dto.VendedorPerfilDTO;
@@ -57,6 +61,7 @@ class ApiSeguridadYErroresTest {
     @MockitoBean private IAdministradorService administradorService;
     @MockitoBean private IUsuarioObservadorService observadorService;
     @MockitoBean private ProductoService productoService;
+    @MockitoBean private HeatmapService heatmapService;
     @MockitoBean private AuthService authService;
     @MockitoBean private ICategoriaService categoriaService;
     @MockitoBean private JwtTokenUtil jwtTokenUtil;
@@ -168,6 +173,34 @@ class ApiSeguridadYErroresTest {
                 .andExpect(content().string(not(containsString("com.example"))))
                 .andExpect(content().string(not(containsString("JSON parse"))));
         verify(administradorService, never()).cambiarEstadoVendedor(any(), any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{\"umbralRojo\":10.7,\"umbralAmarillo\":5}", "{\"umbralRojo\":\"10\",\"umbralAmarillo\":5}",
+            "{\"umbralRojo\":true,\"umbralAmarillo\":5}", "{\"umbralRojo\":10,\"umbralAmarillo\":null}",
+            "{\"umbralRojo\":10}", "{\"umbralRojo\":51,\"umbralAmarillo\":5}",
+            "{\"umbralRojo\":10,\"umbralAmarillo\":0}" })
+    @DisplayName("Los umbrales solo aceptan enteros dentro de los límites")
+    void umbralInvalido(String json) throws Exception {
+        mvc.perform(patch("/api/admin/heatmap/umbral").with(user(usuario(9, "ADMIN")))
+                        .contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(heatmapService);
+    }
+
+    @Test
+    @DisplayName("Los umbrales se guardan a nombre del administrador y devuelven el mapa")
+    void umbralValido() throws Exception {
+        UmbralRequestDTO dto = new UmbralRequestDTO(12, 6);
+        when(heatmapService.actualizarUmbral(dto, 9))
+                .thenReturn(new HeatmapResponseDTO(List.of(), 12, 6, LocalDateTime.now()));
+        mvc.perform(patch("/api/admin/heatmap/umbral").with(user(usuario(9, "ADMIN")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"umbralRojo\":12,\"umbralAmarillo\":6}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.umbralRojo").value(12))
+                .andExpect(jsonPath("$.umbralAmarillo").value(6));
     }
 
     @Test

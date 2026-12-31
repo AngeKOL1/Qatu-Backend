@@ -5,7 +5,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import com.example.Qatu.config.UmbralConfig;
+import com.example.Qatu.config.HeatmapConfig;
 import com.example.Qatu.dto.CongestionEventDTO;
 import com.example.Qatu.dto.UbicacionEventDTO;
 import com.example.Qatu.dto.UbicacionRequestDTO;
@@ -38,7 +38,7 @@ public class UbicacionService extends GenericService<Ubicacion, Integer>
         private final IWebSoketSevice webSocketService;
         private final HeatmapService heatmapService;
         private final SugerenciaDeReasignacionService sugerenciaService;
-        private final UmbralConfig umbralConfig;
+        private final HeatmapConfig heatmapConfig;
         private final ZonaRepo zonaRepo;
         private final AvisoZonaService avisoZonaService;
 
@@ -73,7 +73,7 @@ public class UbicacionService extends GenericService<Ubicacion, Integer>
 
                 // 4. Calcular congestión
                 int vendedoresDespues = repo.contarEnRadio(
-                                dto.getLat(), dto.getLng(), umbralConfig.getRadioMetros());
+                                dto.getLat(), dto.getLng(), heatmapConfig.getRadioMetros());
 
                 // 5. Emitir por WebSocket sin revelar la posición de vendedores ocultos.
                 // El evento de congestión también lleva las coordenadas exactas.
@@ -165,7 +165,7 @@ public class UbicacionService extends GenericService<Ubicacion, Integer>
                 }
 
                 // Sin zona definida → umbral global como fallback
-                if (vendedoresDespues >= umbralConfig.getUmbralRojo()) {
+                if (vendedoresDespues >= heatmapService.obtenerUmbral().getUmbralRojo()) {
                         sugerenciaService.evaluarYEnviarSugerencia(vendedorId, lat, lng);
                 }
         }
@@ -173,7 +173,8 @@ public class UbicacionService extends GenericService<Ubicacion, Integer>
         // ── Emitir nivel de congestión por WebSocket ──────────────────────────────
 
         private void emitirNivelCongestion(double lat, double lng, int count) {
-                String nivel = heatmapService.determinarNivel(count);
+                String nivel = heatmapService.determinarNivel(
+                                count, heatmapService.obtenerUmbral());
 
                 CongestionEventDTO evento = CongestionEventDTO.builder()
                                 .evento("ZONA_CONGESTIONADA")

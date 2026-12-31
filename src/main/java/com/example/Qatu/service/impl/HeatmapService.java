@@ -1,15 +1,20 @@
 package com.example.Qatu.service.impl;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import com.example.Qatu.config.UmbralConfig;
+import com.example.Qatu.config.HeatmapConfig;
 import com.example.Qatu.dto.HeatmapPuntoDTO;
 import com.example.Qatu.dto.HeatmapResponseDTO;
+import com.example.Qatu.dto.UmbralRequestDTO;
+import com.example.Qatu.mapper.HeatmapMapper;
+import com.example.Qatu.models.UmbralHeatmap;
+import com.example.Qatu.repository.AdministradorRepo;
 import com.example.Qatu.repository.UbicacionRepo;
+import com.example.Qatu.repository.UmbralHeatmapRepo;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,55 +25,58 @@ import lombok.extern.slf4j.Slf4j;
 public class HeatmapService {
 
     private final UbicacionRepo ubicacionRepo;
-    private final UmbralConfig umbralConfig;
+    private final UmbralHeatmapRepo umbralRepo;
+    private final AdministradorRepo administradorRepo;
+    private final HeatmapConfig heatmapConfig;
+    private final HeatmapMapper mapper;
 
+    @Transactional(readOnly = true)
     public HeatmapResponseDTO calcularHeatmap() {
-
-        List<Object[]> rawData = ubicacionRepo
-            .findPuntosActivosConDensidad(umbralConfig.getRadioMetros());
-
-        List<HeatmapPuntoDTO> puntos = new ArrayList<>();
-
-        for (Object[] row : rawData) {
-            double lat   = ((Number) row[0]).doubleValue();
-            double lng   = ((Number) row[1]).doubleValue();
-            int    count = ((Number) row[2]).intValue();
-
-            String nivel = determinarNivel(count);
-
-            puntos.add(HeatmapPuntoDTO.builder()
-                .lat(lat)
-                .lng(lng)
-                .vendedoresCount(count)
-                .nivel(nivel)
-                .build());
-        }
-
-        log.info("Heatmap calculado — {} puntos activos", puntos.size());
-
-        return HeatmapResponseDTO.builder()
-            .puntos(puntos)
-            .umbralRojo(umbralConfig.getUmbralRojo())
-            .umbralAmarillo(umbralConfig.getUmbralAmarillo())
-            .calculadoEn(LocalDateTime.now())
-            .build();
+        return calcularHeatmap(obtenerUmbral());
     }
 
-    // Actualizar umbral desde el panel admin
-    public void actualizarUmbral(int umbralRojo, int umbralAmarillo) {
-        if (umbralAmarillo >= umbralRojo) {
+    // Devuelve el mapa ya recalculado con los umbrales nuevos
+    @Transactional
+    public HeatmapResponseDTO actualizarUmbral(UmbralRequestDTO dto, Integer adminId) {
+        if (dto.getUmbralAmarillo() >= dto.getUmbralRojo()) {
             throw new IllegalArgumentException(
                 "El umbral amarillo debe ser menor que el umbral rojo");
         }
-        umbralConfig.setUmbralRojo(umbralRojo);
-        umbralConfig.setUmbralAmarillo(umbralAmarillo);
-        log.info("Umbrales actualizados — rojo={} amarillo={}",
-            umbralRojo, umbralAmarillo);
+        UmbralHeatmap umbral = obtenerUmbral();
+        mapper.actualizar(umbral, dto, LocalDateTime.now(),
+                administradorRepo.getReferenceById(adminId));
+        umbralRepo.save(umbral);
+        log.info("Umbrales actualizados por el administrador {} — rojo={} amarillo={}",
+            adminId, umbral.getUmbralRojo(), umbral.getUmbralAmarillo());
+        return calcularHeatmap(umbral);
     }
 
-    public String determinarNivel(int count) {
-        if (count >= umbralConfig.getUmbralRojo())      return "ROJO";
-        if (count >= umbralConfig.getUmbralAmarillo())  return "AMARILLO";
+    public UmbralHeatmap obtenerUmbral() {
+        return umbralRepo.findById(UmbralHeatmap.ID).orElseThrow(() ->
+            new IllegalStateException("Falta la fila de umbral_heatmap (migración V5)"));
+    }
+
+    public String determinarNivel(int count, UmbralHeatmap umbral) {
+        if (count >= umbral.getUmbralRojo())      return "ROJO";
+        if (count >= umbral.getUmbralAmarillo())  return "AMARILLO";
         return "VERDE";
+    }
+
+    private HeatmapResponseDTO calcularHeatmap(UmbralHeatmap umbral) {
+        List<HeatmapPuntoDTO> puntos = ubicacionRepo
+            .findPuntosActivosConDensidad(heatmapConfig.getRadioMetros()).stream()
+            .map(fila -> aPunto(fila, umbral))
+            .toList();
+        return mapper.toResponse(umbral, puntos, LocalDateTime.now());
+    }
+
+    private HeatmapPuntoDTO aPunto(Object[] fila, UmbralHeatmap umbral) {
+        int count = ((Number) fila[2]).intValue();
+        return HeatmapPuntoDTO.builder()
+            .lat(((Number) fila[0]).doubleValue())
+            .lng(((Number) fila[1]).doubleValue())
+            .vendedoresCount(count)
+            .nivel(determinarNivel(count, umbral))
+            .build();
     }
 }

@@ -12,6 +12,7 @@ import com.example.Qatu.dto.CambiarEstadoVendedorDTO;
 import com.example.Qatu.dto.CodigoTemporalDTO;
 import com.example.Qatu.dto.CuentaRecuperableDTO;
 import com.example.Qatu.dto.GenerarCodigoDTO;
+import com.example.Qatu.dto.HeatmapResponseDTO;
 import com.example.Qatu.dto.PaginaResponseDTO;
 import com.example.Qatu.dto.ReporteResponseDTO;
 import com.example.Qatu.dto.UmbralRequestDTO;
@@ -102,11 +103,11 @@ public class AdministradorController {
 
     // PATCH /api/admin/heatmap/umbral
     @PatchMapping("/heatmap/umbral")
-    public ResponseEntity<Void> actualizarUmbral(
-            @Valid @RequestBody UmbralRequestDTO dto) {
+    public ResponseEntity<HeatmapResponseDTO> actualizarUmbral(
+            @Valid @RequestBody UmbralRequestDTO dto,
+            @AuthenticationPrincipal CustomUserDetails admin) {
 
-        heatmapService.actualizarUmbral(dto.getUmbralRojo(), dto.getUmbralAmarillo());
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok(heatmapService.actualizarUmbral(dto, admin.getId()));
     }
 
 }
