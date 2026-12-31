@@ -1,0 +1,50 @@
+name: Pruebas
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      # Las pruebas usan H2; aquí se comprueban las migraciones con PostGIS real
+      base:
+        image: postgis/postgis:15-3.3
+        env:
+          POSTGRES_DB: qatu_db
+          POSTGRES_PASSWORD: solo-para-pruebas
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d qatu_db"
+          --health-interval 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: Compilar y ejecutar las pruebas
+        run: sh mvnw -B -ntp verify
+
+      - name: Iniciar el backend con una base vacía
+        env:
+          DB_USER: postgres
+          DB_PASSWORD: solo-para-pruebas
+          JWT_SECRET: clave-solo-para-las-pruebas-de-github
+        run: |
+          java -jar target/*.jar > backend.log 2>&1 &
+          for i in $(seq 60); do
+            curl -fs http://localhost:6060/api/categorias && exit 0
+            sleep 2
+          done
+          cat backend.log
+          exit 1
