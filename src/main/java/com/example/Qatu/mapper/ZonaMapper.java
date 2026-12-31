@@ -17,7 +17,6 @@ public interface ZonaMapper {
     @Mapping(target = "administrador", ignore = true)
     Zona toEntity(ZonaRequestDTO dto);
 
-    @Mapping(target = "administradorId", source = "administrador.id")
     @Mapping(target = "tipoZona",        source = "tipoZona")
     @Mapping(target = "coordenadas",     ignore = true) // se construye en el service
     ZonaResponseDTO toResponseDTO(Zona zona);

@@ -65,12 +65,12 @@ public class ZonaService extends GenericService<Zona, Integer> implements IZonaS
         zona.setGeometria(crearPoligonoValido(dto));
         zona.setFechaExpiracion(dto.getFechaExpiracion());
 
-        Zona guardada = repo.save(zona);
+        ZonaResponseDTO respuesta = toResponseConCoordenadas(repo.save(zona));
 
         // Emitir evento WebSocket — el mapa se actualiza en tiempo real
-        webSocketService.emitirZonaCreada(toResponseConCoordenadas(guardada));
+        webSocketService.emitirZona("ZONA_CREADA", respuesta);
 
-        return toResponseConCoordenadas(guardada);
+        return respuesta;
     }
 
     @Override
@@ -87,7 +87,9 @@ public class ZonaService extends GenericService<Zona, Integer> implements IZonaS
         zona.setFechaExpiracion(dto.getFechaExpiracion());
         zona.setGeometria(crearPoligonoValido(dto));
 
-        return toResponseConCoordenadas(repo.save(zona));
+        ZonaResponseDTO respuesta = toResponseConCoordenadas(repo.save(zona));
+        webSocketService.emitirZona("ZONA_ACTUALIZADA", respuesta);
+        return respuesta;
     }
 
     @Override
@@ -97,7 +99,8 @@ public class ZonaService extends GenericService<Zona, Integer> implements IZonaS
             .orElseThrow(() -> new ModelNotFoundException("Zona no encontrada"));
 
         zona.setActiva(false);
-        repo.save(zona);
+        webSocketService.emitirZona("ZONA_DESACTIVADA",
+            toResponseConCoordenadas(repo.save(zona)));
     }
 
     // ── Helper ────────────────────────────────────────────────────────────────

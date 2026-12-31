@@ -56,10 +56,7 @@ public class ProductoService extends GenericService<Producto, Integer> implement
                 .orElseThrow(() -> new ModelNotFoundException("Vendedor no encontrado"));
 
         // Solo vendedores ACTIVOS pueden publicar productos
-        if (vendedor.getEstado() != EstadoVendedor.ACTIVO) {
-            throw new IllegalArgumentException(
-                    "Tu cuenta debe estar activa para publicar productos");
-        }
+        exigirActivo(vendedor, "publicar");
 
         Producto producto = mapper.toEntity(dto);
         producto.setVendedor(vendedor);
@@ -68,6 +65,7 @@ public class ProductoService extends GenericService<Producto, Integer> implement
     }
 
     @Override
+    @Transactional
     public ProductoResponseDTO actualizarProducto(Integer vendedorId, Integer productoId, ProductoUpdateDTO dto) {
         Producto producto = repo.findById(productoId)
                 .filter(Producto::getActivo) // un producto eliminado ya no existe
@@ -78,6 +76,7 @@ public class ProductoService extends GenericService<Producto, Integer> implement
             throw new ForbiddenOperationException(
                     "No tienes permiso para editar este producto");
         }
+        exigirActivo(producto.getVendedor(), "editar");
 
         producto.setNombre(dto.getNombre());
         producto.setPrecio(dto.getPrecio());
@@ -99,9 +98,18 @@ public class ProductoService extends GenericService<Producto, Integer> implement
             throw new ForbiddenOperationException(
                     "No tienes permiso para eliminar este producto");
         }
+        exigirActivo(producto.getVendedor(), "eliminar");
 
         // Soft delete — no eliminar físicamente
         producto.setActivo(false);
         repo.save(producto);
+    }
+
+    // Una cuenta pendiente o suspendida no puede cambiar su catálogo
+    private void exigirActivo(Vendedor vendedor, String accion) {
+        if (vendedor.getEstado() != EstadoVendedor.ACTIVO) {
+            throw new IllegalArgumentException(
+                    "Tu cuenta debe estar activa para " + accion + " productos");
+        }
     }
 }

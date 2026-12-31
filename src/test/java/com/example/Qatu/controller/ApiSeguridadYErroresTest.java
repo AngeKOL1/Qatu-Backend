@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -18,14 +19,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.example.Qatu.dto.CategoriaResponseDTO;
+import com.example.Qatu.dto.PaginaResponseDTO;
 import com.example.Qatu.dto.VendedorPerfilDTO;
 import com.example.Qatu.dto.VendedorPublicoDTO;
 import com.example.Qatu.dto.VendedorResponseDTO;
@@ -38,6 +41,7 @@ import com.example.Qatu.security.AuthService;
 import com.example.Qatu.security.CustomUserDetails;
 import com.example.Qatu.security.JwtTokenUtil;
 import com.example.Qatu.service.IAdministradorService;
+import com.example.Qatu.service.ICategoriaService;
 import com.example.Qatu.service.IUsuarioObservadorService;
 import com.example.Qatu.service.IVendedorService;
 import com.example.Qatu.service.impl.ProductoService;
@@ -49,13 +53,14 @@ class ApiSeguridadYErroresTest {
 
     @Autowired private MockMvc mvc;
 
-    @MockBean private IVendedorService vendedorService;
-    @MockBean private IAdministradorService administradorService;
-    @MockBean private IUsuarioObservadorService observadorService;
-    @MockBean private ProductoService productoService;
-    @MockBean private AuthService authService;
-    @MockBean private JwtTokenUtil jwtTokenUtil;
-    @MockBean private InactividadVendedorJob job;
+    @MockitoBean private IVendedorService vendedorService;
+    @MockitoBean private IAdministradorService administradorService;
+    @MockitoBean private IUsuarioObservadorService observadorService;
+    @MockitoBean private ProductoService productoService;
+    @MockitoBean private AuthService authService;
+    @MockitoBean private ICategoriaService categoriaService;
+    @MockitoBean private JwtTokenUtil jwtTokenUtil;
+    @MockitoBean private InactividadVendedorJob job;
 
     private static final String OBSERVADOR_JSON = """
             {"nombre":"Ana","dni":"12345678","email":"ana@email.com",
@@ -78,8 +83,10 @@ class ApiSeguridadYErroresTest {
         vendedor.setVisible(true);
 
         when(vendedorService.findById(1)).thenReturn(vendedor);
-        when(vendedorService.listarTodos()).thenReturn(List.of(
-                VendedorResponseDTO.builder().id(1).email("privado@email.com").build()));
+        when(vendedorService.listar(0, 20)).thenReturn(PaginaResponseDTO.<VendedorResponseDTO>builder()
+                .contenido(List.of(VendedorResponseDTO.builder()
+                        .id(1).email("privado@email.com").build()))
+                .totalElementos(1).build());
         when(vendedorService.obtenerPublico(1))
                 .thenReturn(VendedorPublicoDTO.builder().id(1).nombre("Carlos").build());
         when(vendedorService.obtenerPerfil(any(), anyBoolean()))
@@ -94,7 +101,7 @@ class ApiSeguridadYErroresTest {
     void listado_denegado(String rol) throws Exception {
         mvc.perform(get("/api/vendedores").with(user(usuario(1, rol))))
                 .andExpect(status().isForbidden());
-        verify(vendedorService, never()).listarTodos();
+        verify(vendedorService, never()).listar(anyInt(), anyInt());
     }
 
     @Test
@@ -102,7 +109,7 @@ class ApiSeguridadYErroresTest {
     void listado_admin() throws Exception {
         mvc.perform(get("/api/vendedores").with(user(usuario(9, "ADMIN"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].email").value("privado@email.com"));
+                .andExpect(jsonPath("$.contenido[0].email").value("privado@email.com"));
     }
 
     @Test
@@ -288,5 +295,32 @@ class ApiSeguridadYErroresTest {
                         .contentType(MediaType.APPLICATION_JSON).content(OBSERVADOR_JSON))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(not(containsString("SQL"))));
+    }
+
+    @Test
+    @DisplayName("Los 401 y 403 usan el mismo formato que los demás errores")
+    void errores_formatoUnico() throws Exception {
+        mvc.perform(get("/api/vendedores"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.detail").value(containsString("Inicia sesión")))
+                .andExpect(jsonPath("$.errorType").value("AuthError"));
+        mvc.perform(get("/api/vendedores").with(user(usuario(1, "VENDEDOR"))))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.detail").value(containsString("No tienes permiso")))
+                .andExpect(jsonPath("$.errorType").value("AccessDenied"));
+    }
+
+    @Test
+    @DisplayName("Las categorías se pueden consultar sin iniciar sesión")
+    void categorias_publicas() throws Exception {
+        when(categoriaService.listar()).thenReturn(List.of(
+                new CategoriaResponseDTO(1, "COMIDA", "Alimentos", "icons/comida.png")));
+
+        mvc.perform(get("/api/categorias"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].nombre").value("COMIDA"));
     }
 }

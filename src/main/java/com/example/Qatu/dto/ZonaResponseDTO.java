@@ -22,7 +22,6 @@ public class ZonaResponseDTO {
     private Boolean activa;
     private LocalDateTime fechaCreacion;
     private LocalDateTime fechaExpiracion;
-    private Integer administradorId;
     // GeoJSON del polígono para el frontend
     private List<List<Double>> coordenadas;
 }

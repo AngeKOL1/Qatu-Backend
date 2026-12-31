@@ -8,5 +8,6 @@ public interface IWebSoketSevice {
     void emitirUbicacionActualizada(UbicacionEventDTO evento);
     void emitirCongestion(CongestionEventDTO evento);
     void emitirVendedorInactivo(Integer vendedorId);
-    void emitirZonaCreada(ZonaResponseDTO zona);
+    // evento: ZONA_CREADA, ZONA_ACTUALIZADA o ZONA_DESACTIVADA
+    void emitirZona(String evento, ZonaResponseDTO zona);
 }

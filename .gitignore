@@ -37,6 +37,7 @@ build/
 firebase-credentials.json
 
 ### Secretos locales ###
+secretos/
 .env
 .env.*
 !.env.example

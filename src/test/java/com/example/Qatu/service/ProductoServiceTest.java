@@ -13,6 +13,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -324,5 +326,22 @@ class ProductoServiceTest {
         PaginaResponseDTO<ProductoResponseDTO> resultado = productoService.listarProductosActivos(1, false, 0, 10);
 
         assertTrue(resultado.getContenido().isEmpty());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = EstadoVendedor.class, names = { "PENDIENTE", "SUSPENDIDO" })
+    @DisplayName("Un vendedor no activo no puede editar ni eliminar sus productos")
+    void vendedorNoActivo_noCambiaCatalogo(EstadoVendedor estado) {
+        vendedor.setEstado(estado);
+        when(productoRepo.findById(1)).thenReturn(Optional.of(producto));
+
+        assertEquals("Tu cuenta debe estar activa para editar productos",
+                assertThrows(IllegalArgumentException.class,
+                        () -> productoService.actualizarProducto(1, 1, updateDTO)).getMessage());
+        assertEquals("Tu cuenta debe estar activa para eliminar productos",
+                assertThrows(IllegalArgumentException.class,
+                        () -> productoService.eliminarProducto(1, 1)).getMessage());
+        assertTrue(producto.getActivo());
+        verify(productoRepo, never()).save(any());
     }
 }

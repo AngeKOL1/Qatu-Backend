@@ -14,13 +14,16 @@ services:
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
+      # Con SPRING_PROFILES_ACTIVE=prod en el .env no se imprime el SQL ni se tocan las tablas
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-default}
+      QATU_CORS_ORIGENES: ${QATU_CORS_ORIGENES:-http://localhost:5173,http://localhost:3000}
       QATU_FIREBASE_CREDENTIALS_PATH: file:/run/secrets/firebase.json
       TZ: America/Lima      # las fechas se guardan en hora local
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       # La clave se lee desde tu máquina: no queda dentro de la imagen
-      - ./src/main/resources/qatu-app-firebase-adminsdk-fbsvc-8e06dd4949.json:/run/secrets/firebase.json:ro
+      - ./secretos/qatu-app-firebase-adminsdk-fbsvc-8e06dd4949.json:/run/secrets/firebase.json:ro
 
   # ── Base de datos PostgreSQL + PostGIS ──────────────────────────────
   # Solo para una instalación nueva: docker compose --profile db up -d

@@ -1,7 +1,5 @@
 package com.example.Qatu.service;
 
-import java.util.List;
-
 import com.example.Qatu.dto.PaginaResponseDTO;
 import com.example.Qatu.dto.VendedorMapaDTO;
 import com.example.Qatu.dto.VendedorPerfilDTO;
@@ -22,7 +20,7 @@ public interface IVendedorService extends IGenericService<Vendedor, Integer> {
             String categoria, int pagina, int tamanio);
 
     // Listado con datos de contacto: solo para el admin
-    List<VendedorResponseDTO> listarTodos();
+    PaginaResponseDTO<VendedorResponseDTO> listar(int pagina, int tamanio);
 
     // Datos públicos, solo de vendedores activos
     VendedorPublicoDTO obtenerPublico(Integer vendedorId);

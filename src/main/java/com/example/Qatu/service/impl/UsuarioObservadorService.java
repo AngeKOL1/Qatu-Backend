@@ -29,7 +29,7 @@ public class UsuarioObservadorService extends GenericService<UsuarioObservador, 
     public UsuarioObservadorResponseDTO registrarUsuarioObservador(UsuarioObservadorRegisterDTO dto){
         // Validamos si el email ya existe
         if(repo.existsByEmail(dto.getEmail())){
-            throw new DuplicateResourceException("El email ya está registrado");
+            throw new DuplicateResourceException(DuplicateResourceException.REGISTRO);
         }
         // Validamos la confirmación de contraseña
         if(!dto.getPassword().equals(dto.getConfirmPassword()) ){
@@ -37,10 +37,10 @@ public class UsuarioObservadorService extends GenericService<UsuarioObservador, 
         }
         // Validamos que el DNI y el teléfono no estén registrados
         if(repo.existsByDni(dto.getDni())){
-            throw new DuplicateResourceException("El DNI ya está registrado");
+            throw new DuplicateResourceException(DuplicateResourceException.REGISTRO);
         }
         if(repo.existsByTelefono(dto.getTelefono())){
-            throw new DuplicateResourceException("El teléfono ya está registrado");
+            throw new DuplicateResourceException(DuplicateResourceException.REGISTRO);
         }
 
         // Mapeamos el dto a la entidad

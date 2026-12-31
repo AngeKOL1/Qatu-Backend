@@ -1,5 +1,6 @@
 package com.example.Qatu.service;
 
+import com.example.Qatu.exception.DuplicateResourceException;
 import com.example.Qatu.dto.UsuarioObservadorRegisterDTO;
 import com.example.Qatu.dto.UsuarioObservadorResponseDTO;
 import com.example.Qatu.mapper.UsuarioObservadorMapper;
@@ -105,7 +106,7 @@ class UsuarioObservadorServiceTest {
             () -> usuarioObservadorService.registrarUsuarioObservador(dto)
         );
 
-        assertEquals("El email ya está registrado", ex.getMessage());
+        assertEquals(DuplicateResourceException.REGISTRO, ex.getMessage());
         verify(repo, never()).save(any());
         verify(mapper, never()).toRegister(any());
     }

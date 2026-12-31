@@ -9,6 +9,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import com.example.Qatu.dto.CongestionEventDTO;
 import com.example.Qatu.dto.UbicacionEventDTO;
+import com.example.Qatu.dto.ZonaEventDTO;
 import com.example.Qatu.dto.ZonaResponseDTO;
 import com.example.Qatu.service.IWebSoketSevice;
 
@@ -52,9 +53,10 @@ public class WebSocketService implements IWebSoketSevice {
     }
 
     @Override
-    public void emitirZonaCreada(ZonaResponseDTO zona) {
-        log.info("WS → ZONA_CREADA id={} tipo={}", zona.getId(), zona.getTipoZona());
-        enviarTrasGuardar("/topic/mapa/zonas", zona);
+    public void emitirZona(String evento, ZonaResponseDTO zona) {
+        log.info("WS → {} id={} tipo={}", evento, zona.getId(), zona.getTipoZona());
+        enviarTrasGuardar("/topic/mapa/zonas",
+                new ZonaEventDTO(evento, zona, java.time.LocalDateTime.now()));
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

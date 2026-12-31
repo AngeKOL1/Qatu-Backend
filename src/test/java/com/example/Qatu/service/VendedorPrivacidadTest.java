@@ -116,9 +116,9 @@ class VendedorPrivacidadTest {
         when(repo.existsByDni("12345678")).thenReturn(true, false);
         when(repo.existsByTelefono("987654321")).thenReturn(true);
 
-        assertEquals("El DNI ya está registrado", assertThrows(DuplicateResourceException.class,
+        assertEquals(DuplicateResourceException.REGISTRO, assertThrows(DuplicateResourceException.class,
                 () -> service.registrarVendedor(dto)).getMessage());
-        assertEquals("El teléfono ya está registrado", assertThrows(DuplicateResourceException.class,
+        assertEquals(DuplicateResourceException.REGISTRO, assertThrows(DuplicateResourceException.class,
                 () -> service.registrarVendedor(dto)).getMessage());
         verify(repo, never()).save(any());
     }

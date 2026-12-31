@@ -1,6 +1,5 @@
 package com.example.Qatu.repository;
 
-import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -59,9 +58,6 @@ public interface VendedorRepo extends GenericRepo<Vendedor, Integer> {
     Optional<CuentaProjection> findCuentaByEmail(String email);
 
     // ── Listados ──────────────────────────────────────────────────────────────
-
-    @Query(SELECT_LISTADO + "ORDER BY v.id")
-    List<VendedorProjection> findListado();
 
     @Query(SELECT_LISTADO + "ORDER BY v.createdAt DESC, v.id DESC")
     Page<VendedorProjection> findListado(Pageable pageable);

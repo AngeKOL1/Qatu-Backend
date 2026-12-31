@@ -26,7 +26,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompFrameHandler;
@@ -81,10 +81,10 @@ class WebSocketSeguridadTest {
     @Autowired private SesionesWebSocket sesiones;
     @Autowired private PlatformTransactionManager transacciones;
 
-    @MockBean private UsuarioObservadorRepo observadorRepo;
-    @MockBean private VendedorRepo vendedorRepo;
-    @MockBean private AdministradorRepo administradorRepo;
-    @MockBean private InactividadVendedorJob job;
+    @MockitoBean private UsuarioObservadorRepo observadorRepo;
+    @MockitoBean private VendedorRepo vendedorRepo;
+    @MockitoBean private AdministradorRepo administradorRepo;
+    @MockitoBean private InactividadVendedorJob job;
 
     private final List<Cliente> clientes = new ArrayList<>();
     private volatile EstadoObservador estado;

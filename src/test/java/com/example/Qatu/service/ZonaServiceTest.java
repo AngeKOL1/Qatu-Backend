@@ -95,7 +95,6 @@ class ZonaServiceTest {
         responseDTO.setNombre("Zona restringida entrada");
         responseDTO.setTipoZona("RESTRINGIDA");
         responseDTO.setActiva(true);
-        responseDTO.setAdministradorId(1);
         responseDTO.setCoordenadas(requestDTO.getCoordenadas());
     }
 
@@ -200,7 +199,7 @@ class ZonaServiceTest {
         verify(repo, times(1)).save(any());
 
         // Verifica que se emitió el evento WebSocket
-        verify(webSocketService, times(1)).emitirZonaCreada(any());
+        verify(webSocketService, times(1)).emitirZona(any(), any());
     }
 
     @Test
@@ -215,7 +214,7 @@ class ZonaServiceTest {
 
         assertEquals("Administrador no encontrado", ex.getMessage());
         verify(repo, never()).save(any());
-        verify(webSocketService, never()).emitirZonaCreada(any());
+        verify(webSocketService, never()).emitirZona(any(), any());
     }
 
     @Test
@@ -244,7 +243,7 @@ class ZonaServiceTest {
 
         zonaService.crearZona(requestDTO, 1);
 
-        verify(webSocketService, times(1)).emitirZonaCreada(any(ZonaResponseDTO.class));
+        verify(webSocketService, times(1)).emitirZona(eq("ZONA_CREADA"), any(ZonaResponseDTO.class));
     }
 
     // ══ actualizarZona ════════════════════════════════════════════════════════
@@ -307,6 +306,7 @@ class ZonaServiceTest {
     void desactivarZona_exitoso() {
         when(repo.findById(1)).thenReturn(Optional.of(zona));
         when(repo.save(any())).thenReturn(zona);
+        when(mapper.toResponseDTO(any())).thenReturn(responseDTO);
 
         zonaService.desactivarZona(1);
 
@@ -333,6 +333,7 @@ class ZonaServiceTest {
     void desactivarZona_noApareceEnListado() {
         when(repo.findById(1)).thenReturn(Optional.of(zona));
         when(repo.save(any())).thenReturn(zona);
+        when(mapper.toResponseDTO(any())).thenReturn(responseDTO);
 
         zonaService.desactivarZona(1);
 
@@ -343,5 +344,19 @@ class ZonaServiceTest {
 
         assertTrue(resultado.isEmpty());
         assertFalse(zona.getActiva());
+    }
+
+    @Test
+    @DisplayName("Editar o desactivar una zona también avisa al mapa en tiempo real")
+    void cambios_emitenWebSocket() {
+        when(repo.findById(1)).thenReturn(Optional.of(zona));
+        when(repo.save(any())).thenReturn(zona);
+        when(mapper.toResponseDTO(any())).thenReturn(responseDTO);
+
+        zonaService.actualizarZona(1, requestDTO);
+        verify(webSocketService).emitirZona("ZONA_ACTUALIZADA", responseDTO);
+
+        zonaService.desactivarZona(1);
+        verify(webSocketService).emitirZona("ZONA_DESACTIVADA", responseDTO);
     }
 }

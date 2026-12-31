@@ -1,7 +1,5 @@
 package com.example.Qatu.service.impl;
 
-import java.util.List;
-
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -52,7 +50,7 @@ public class VendedorService extends GenericService<Vendedor, Integer> implement
     public Vendedor registrarVendedor(VendedorRegisterDTO dto) {
         // 1. Validar email único
         if (repo.existsByEmail(dto.getEmail())) {
-            throw new DuplicateResourceException("El email ya está registrado");
+            throw new DuplicateResourceException(DuplicateResourceException.REGISTRO);
         }
 
         if (!dto.getPassword().equals(dto.getConfirmPassword())) {
@@ -60,11 +58,11 @@ public class VendedorService extends GenericService<Vendedor, Integer> implement
         }
 
         if (repo.existsByDni(dto.getDni())) {
-            throw new DuplicateResourceException("El DNI ya está registrado");
+            throw new DuplicateResourceException(DuplicateResourceException.REGISTRO);
         }
 
         if (repo.existsByTelefono(dto.getTelefono())) {
-            throw new DuplicateResourceException("El teléfono ya está registrado");
+            throw new DuplicateResourceException(DuplicateResourceException.REGISTRO);
         }
 
         // 2. Buscar la categoría
@@ -129,10 +127,10 @@ public class VendedorService extends GenericService<Vendedor, Integer> implement
     }
 
     @Override
-    public List<VendedorResponseDTO> listarTodos() {
-        return repo.findListado().stream()
-                .map(mapper::desdeProyeccion)
-                .toList();
+    public PaginaResponseDTO<VendedorResponseDTO> listar(int pagina, int tamanio) {
+        Pageable pageable = PaginacionUtils.crearPageable(pagina, tamanio);
+        return PaginacionUtils.construir(
+                repo.findListado(pageable).map(mapper::desdeProyeccion));
     }
 
     @Override

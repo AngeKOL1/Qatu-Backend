@@ -1,5 +1,6 @@
 package com.example.Qatu.service;
 
+import com.example.Qatu.exception.DuplicateResourceException;
 import com.example.Qatu.dto.VendedorRegisterDTO;
 import com.example.Qatu.mapper.ProductoMapper;
 import com.example.Qatu.mapper.VendedorMapper;
@@ -109,7 +110,7 @@ class VendedorServiceTest {
             () -> vendedorService.registrarVendedor(dto)
         );
 
-        assertEquals("El email ya está registrado", ex.getMessage());
+        assertEquals(DuplicateResourceException.REGISTRO, ex.getMessage());
         verify(repo, never()).save(any());
         verify(categoriaRepo, never()).findByNombre(anyString());
     }

@@ -8,7 +8,6 @@ import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketTransportRegistration;
 
-import com.example.Qatu.security.WebSecurityConfig;
 import com.example.Qatu.security.websocket.SesionesWebSocket;
 import com.example.Qatu.security.websocket.StompErrorHandler;
 import com.example.Qatu.security.websocket.StompSeguridadInterceptor;
@@ -23,6 +22,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private final StompSeguridadInterceptor seguridadInterceptor;
     private final StompErrorHandler errorHandler;
     private final SesionesWebSocket sesiones;
+    private final CorsConfig corsConfig;
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registry) {
@@ -44,7 +44,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
-        String[] origenes = WebSecurityConfig.ORIGENES_PERMITIDOS.toArray(String[]::new);
+        String[] origenes = corsConfig.getOrigenes().toArray(String[]::new);
 
         registry.setErrorHandler(errorHandler);
 

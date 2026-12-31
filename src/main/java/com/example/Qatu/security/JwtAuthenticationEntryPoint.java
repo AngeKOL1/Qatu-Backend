@@ -1,49 +1,29 @@
 package com.example.Qatu.security;
 
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
-import com.example.Qatu.exception.CustomErrorRecord;
-import com.fasterxml.jackson.core.JsonProcessingException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.time.LocalDateTime;
-
-//Clase S6
+// Sin sesión válida → 401. La respuesta la arma ResponseExceptionHandler,
+// igual que los demás errores de la API.
 @Component
-
 public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
-    @Override
-    public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException authException) throws IOException, ServletException {
-        String exceptionMsg = (String) request.getAttribute("msg");
 
-        if (exceptionMsg == null) {
-            exceptionMsg = "Sesión no válida o vencida. Inicia sesión de nuevo";
-        }
+    private final HandlerExceptionResolver resolver;
 
-        CustomErrorRecord errorRecord = new CustomErrorRecord(LocalDateTime.now(), exceptionMsg, request.getRequestURI());
-
-        response.setStatus(HttpStatus.UNAUTHORIZED.value());
-        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        response.getWriter().write(convertObjectToJson(errorRecord));
+    public JwtAuthenticationEntryPoint(
+            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver) {
+        this.resolver = resolver;
     }
 
-    private String convertObjectToJson(Object object) throws JsonProcessingException {
-        if(object == null){
-            return null;
-        }
-        ObjectMapper mapper = new ObjectMapper();
-        mapper.findAndRegisterModules();
-        return mapper.writeValueAsString(object);
+    @Override
+    public void commence(HttpServletRequest request, HttpServletResponse response,
+            AuthenticationException ex) {
+        resolver.resolveException(request, response, null, ex);
     }
 }

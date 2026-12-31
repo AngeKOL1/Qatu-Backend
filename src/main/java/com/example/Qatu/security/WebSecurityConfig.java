@@ -1,5 +1,7 @@
 package com.example.Qatu.security;
 
+import com.example.Qatu.config.CorsConfig;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -34,17 +36,12 @@ public class WebSecurityConfig {
     private final JwtAccessDeniedHandler jwtAccessDeniedHandler;
     private final UserDetailsService jwtUserDetailsService;
     private final JwtRequestFilter jwtRequestFilter;
+    private final CorsConfig corsConfig;
 
     // Roles
     public static final String ADMIN = "ADMIN";
     public static final String VENDEDOR = "VENDEDOR";
     public static final String USUARIO_OBSERVADOR = "USUARIO_OBSERVADOR";
-
-    // Los usan CORS y el WebSocket
-    public static final List<String> ORIGENES_PERMITIDOS = List.of(
-        "http://localhost:5173",  // panel web React
-        "http://localhost:3000"
-    );
 
     @Bean
     public AuthenticationManager authenticationManager(
@@ -67,7 +64,7 @@ public class WebSecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowCredentials(true);
-        config.setAllowedOrigins(ORIGENES_PERMITIDOS);
+        config.setAllowedOrigins(corsConfig.getOrigenes());
         config.setAllowedHeaders(List.of("*"));
         config.setAllowedMethods(List.of("*"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
@@ -98,6 +95,7 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/auth/register/vendedor").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/register/observador").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/categorias").permitAll()
 
                 // Productos de vendedores
                 .requestMatchers(HttpMethod.GET, "/api/productos/{id}/productos").authenticated()

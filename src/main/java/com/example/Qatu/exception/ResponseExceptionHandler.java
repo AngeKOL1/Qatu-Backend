@@ -11,12 +11,15 @@ import org.springframework.http.ResponseEntity;
 
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -141,6 +144,32 @@ public class ResponseExceptionHandler {
                 .body(pd);
     }
 
+    // Sin sesión válida. Lo envía JwtAuthenticationEntryPoint
+    @ExceptionHandler(AuthenticationException.class)
+    public ProblemDetail handleAuthentication(AuthenticationException ex, WebRequest request) {
+        // JwtRequestFilter deja aquí el motivo cuando la cuenta está bloqueada
+        Object motivo = request.getAttribute("msg", RequestAttributes.SCOPE_REQUEST);
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(
+                HttpStatus.UNAUTHORIZED,
+                motivo != null ? motivo.toString()
+                        : "Sesión no válida o vencida. Inicia sesión de nuevo");
+        pd.setTitle("Unauthorized");
+        pd.setType(URI.create(request.getDescription(false)));
+        pd.setProperty(ERROR_TYPE_PROPERTY, "AuthError");
+        return pd;
+    }
+
+    // Sesión válida pero con un rol sin permiso. Lo envía JwtAccessDeniedHandler
+    @ExceptionHandler(AccessDeniedException.class)
+    public ProblemDetail handleAccessDenied(AccessDeniedException ex, WebRequest request) {
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(
+                HttpStatus.FORBIDDEN, "No tienes permiso para acceder a este recurso");
+        pd.setTitle("Forbidden");
+        pd.setType(URI.create(request.getDescription(false)));
+        pd.setProperty(ERROR_TYPE_PROPERTY, "AccessDenied");
+        return pd;
+    }
+
     @ExceptionHandler(ForbiddenOperationException.class)
     public ProblemDetail handleForbiddenOperation(ForbiddenOperationException ex, WebRequest request) {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
@@ -170,15 +199,18 @@ public class ResponseExceptionHandler {
     public ProblemDetail handleInvalidCredentialsException(InvalidCredentialsException ex, WebRequest request) {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
         pd.setTitle("Invalid Credentials");
+        pd.setType(URI.create(request.getDescription(false)));
         pd.setProperty(ERROR_TYPE_PROPERTY, "AuthError");
         return pd;
     }
 
     @ExceptionHandler(TooManyAttemptsException.class)
-    public ResponseEntity<ProblemDetail> handleTooManyAttempts(TooManyAttemptsException ex) {
+    public ResponseEntity<ProblemDetail> handleTooManyAttempts(
+            TooManyAttemptsException ex, WebRequest request) {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(
                 HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
         pd.setTitle("Too Many Requests");
+        pd.setType(URI.create(request.getDescription(false)));
         pd.setProperty(ERROR_TYPE_PROPERTY, "TooManyAttempts");
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getEspera().toSeconds() + 1))
@@ -189,6 +221,7 @@ public class ResponseExceptionHandler {
     public ProblemDetail handleUserDisabledException(UserDisabledException ex, WebRequest request) {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
         pd.setTitle("User Disabled");
+        pd.setType(URI.create(request.getDescription(false)));
         pd.setProperty(ERROR_TYPE_PROPERTY, "AuthError");
         return pd;
     }
@@ -201,6 +234,7 @@ public class ResponseExceptionHandler {
                 HttpStatus.BAD_REQUEST, ex.getMessage());
 
         pd.setTitle("Password Mismatch");
+        pd.setType(URI.create(request.getDescription(false)));
         pd.setProperty(ERROR_TYPE_PROPERTY, "ValidationError");
         return pd;
     }

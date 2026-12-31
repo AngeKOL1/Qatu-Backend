@@ -1,7 +1,5 @@
 package com.example.Qatu.controller;
 
-import java.util.List;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,10 +8,12 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.Qatu.dto.EstadoActividadDTO;
 import com.example.Qatu.dto.FcmTokenRequestDTO;
+import com.example.Qatu.dto.PaginaResponseDTO;
 import com.example.Qatu.dto.VendedorPerfilDTO;
 import com.example.Qatu.dto.VendedorResponseDTO;
 import com.example.Qatu.mapper.VendedorMapper;
@@ -34,9 +34,12 @@ public class VendedorController {
     private final VendedorMapper mapper;
     private final JwtTokenUtil jwtTokenUtil;
 
+    // GET /api/vendedores?pagina=0&tamanio=20 — solo ADMIN
     @GetMapping
-    public ResponseEntity<List<VendedorResponseDTO>> listar() {
-        return ResponseEntity.ok(vendedorService.listarTodos());
+    public ResponseEntity<PaginaResponseDTO<VendedorResponseDTO>> listar(
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "20") int tamanio) {
+        return ResponseEntity.ok(vendedorService.listar(pagina, tamanio));
     }
 
     // GET /api/vendedores/{id}

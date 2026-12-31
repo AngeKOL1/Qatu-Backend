@@ -14,8 +14,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
-import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -279,7 +280,7 @@ class RepositoriosTest {
         assertNotNull(dto.getCreatedAt());
 
         assertEquals(6, administradorService().listarVendedores(null, 0, 20).getTotalElementos());
-        assertEquals(6, conConsultas(1, () -> vendedorRepo.findListado()).size());
+        assertEquals(6, conConsultas(1, () -> vendedorRepo.findListado(PageRequest.of(0, 20))).getTotalElements());
     }
 
     @Test
