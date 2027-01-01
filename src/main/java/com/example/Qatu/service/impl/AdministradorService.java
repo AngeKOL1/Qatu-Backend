@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import com.example.Qatu.dto.PaginaResponseDTO;
 import com.example.Qatu.dto.ReporteResponseDTO;
+import com.example.Qatu.dto.UltimaUbicacionDTO;
 import com.example.Qatu.dto.VendedorResponseDTO;
 import com.example.Qatu.exception.ModelNotFoundException;
 import com.example.Qatu.mapper.ReporteMapper;
@@ -58,6 +59,13 @@ public class AdministradorService extends GenericService<Administrador, Integer>
 
         return PaginacionUtils.construir(
                 page.map(vendedorMapper::desdeProyeccion));
+    }
+
+    @Override
+    public PaginaResponseDTO<UltimaUbicacionDTO> listarSinSenal(int pagina, int tamanio) {
+        Pageable pageable = PaginacionUtils.crearPageable(pagina, tamanio);
+        return PaginacionUtils.construir(
+                vendedorRepo.findSinSenal(pageable).map(vendedorMapper::toUltimaUbicacionDTO));
     }
 
     @Override

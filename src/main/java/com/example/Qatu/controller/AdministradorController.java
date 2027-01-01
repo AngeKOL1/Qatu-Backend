@@ -15,6 +15,7 @@ import com.example.Qatu.dto.GenerarCodigoDTO;
 import com.example.Qatu.dto.HeatmapResponseDTO;
 import com.example.Qatu.dto.PaginaResponseDTO;
 import com.example.Qatu.dto.ReporteResponseDTO;
+import com.example.Qatu.dto.UltimaUbicacionDTO;
 import com.example.Qatu.dto.UmbralRequestDTO;
 import com.example.Qatu.dto.VendedorResponseDTO;
 import com.example.Qatu.models.enums.EstadoVendedor;
@@ -46,6 +47,15 @@ public class AdministradorController {
 
         return ResponseEntity.ok(
                 administradorService.listarVendedores(estado, pagina, tamanio));
+    }
+
+    // GET /api/admin/vendedores/sin-senal — última ubicación de quienes dejaron de enviarla
+    @GetMapping("/vendedores/sin-senal")
+    public ResponseEntity<PaginaResponseDTO<UltimaUbicacionDTO>> listarSinSenal(
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "100") int tamanio) {
+
+        return ResponseEntity.ok(administradorService.listarSinSenal(pagina, tamanio));
     }
 
     // PATCH /api/admin/vendedores/{id}/estado

@@ -7,16 +7,19 @@ import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
+import com.example.Qatu.dto.UltimaUbicacionDTO;
 import com.example.Qatu.dto.VendedorMapaDTO;
 import com.example.Qatu.dto.VendedorPerfilDTO;
 import com.example.Qatu.dto.VendedorPublicoDTO;
 import com.example.Qatu.dto.VendedorRegisterDTO;
 import com.example.Qatu.dto.VendedorResponseDTO;
 import com.example.Qatu.models.Vendedor;
+import com.example.Qatu.repository.projection.UltimaUbicacionProjection;
 import com.example.Qatu.repository.projection.VendedorMapaProjection;
+import com.example.Qatu.util.GeoUtils;
 import com.example.Qatu.repository.projection.VendedorProjection;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", imports = GeoUtils.class)
 public interface VendedorMapper {
 
     // Mapeamos de VendedorRegisterDTO a Vendedor, ignorando campos que no vienen en
@@ -69,6 +72,10 @@ public interface VendedorMapper {
     @Mapping(target = "lat", ignore = true) // se asigna en el service
     @Mapping(target = "lng", ignore = true) // se asigna en el service
     VendedorMapaDTO toMapaDTO(VendedorMapaProjection proyeccion);
+
+    @Mapping(target = "lat", expression = "java(GeoUtils.getLat(proyeccion.getCoordenada()))")
+    @Mapping(target = "lng", expression = "java(GeoUtils.getLng(proyeccion.getCoordenada()))")
+    UltimaUbicacionDTO toUltimaUbicacionDTO(UltimaUbicacionProjection proyeccion);
 
     @Mapping(target = "nombreNegocio", source = "nombre")
     @Mapping(target = "categoria", source = "categoria.nombre")

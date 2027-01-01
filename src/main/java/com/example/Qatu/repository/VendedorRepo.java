@@ -13,6 +13,7 @@ import org.springframework.data.repository.query.Param;
 import com.example.Qatu.models.Vendedor;
 import com.example.Qatu.models.enums.EstadoVendedor;
 import com.example.Qatu.repository.projection.CuentaProjection;
+import com.example.Qatu.repository.projection.UltimaUbicacionProjection;
 import com.example.Qatu.repository.projection.VendedorMapaProjection;
 import com.example.Qatu.repository.projection.VendedorProjection;
 
@@ -93,6 +94,23 @@ public interface VendedorRepo extends GenericRepo<Vendedor, Integer> {
     @Query(SELECT_MAPA + "AND LOWER(c.nombre) = LOWER(:categoria) ORDER BY v.id")
     Page<VendedorMapaProjection> findEnMapaByCategoria(
             @Param("categoria") String categoria, Pageable pageable);
+
+    // Solo para el admin: activos que no se ocultaron, pero dejaron de enviar su
+    // ubicación. Quien eligió ocultarse nunca sale. El id mayor es la última ubicación.
+    @Query("""
+            SELECT v.id AS id, v.nombre AS nombreNegocio, c.nombre AS categoria,
+                   v.tipoMovilidad AS movilidad, u.coordenada AS coordenada,
+                   u.timestamp AS ultimaVez
+            FROM Vendedor v
+            JOIN v.categoria c
+            JOIN Ubicacion u ON u.vendedor = v
+            WHERE v.estado = com.example.Qatu.models.enums.EstadoVendedor.ACTIVO
+              AND v.visible = true
+              AND u.activo = false
+              AND u.id IN (SELECT MAX(r.id) FROM Ubicacion r GROUP BY r.vendedor.id)
+            ORDER BY v.id
+            """)
+    Page<UltimaUbicacionProjection> findSinSenal(Pageable pageable);
 
     // ── Avisos de zona restringida ────────────────────────────────────────────
     // Cambian solo sus columnas, para no pisar otros cambios del vendedor

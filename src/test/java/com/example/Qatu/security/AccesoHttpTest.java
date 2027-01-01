@@ -101,7 +101,8 @@ class AccesoHttpTest {
     void sinPermiso() {
         String token = obtenerToken();
 
-        for (String ruta : new String[] { "/api/vendedores", "/api/admin/vendedores" }) {
+        for (String ruta : new String[] { "/api/vendedores", "/api/admin/vendedores",
+                "/api/admin/vendedores/sin-senal" }) {
             ResponseEntity<String> respuesta = get(ruta, token);
             assertEquals(HttpStatus.FORBIDDEN, respuesta.getStatusCode());
             assertTrue(respuesta.getBody().contains("No tienes permiso"));

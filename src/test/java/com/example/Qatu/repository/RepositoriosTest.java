@@ -24,6 +24,7 @@ import org.springframework.web.context.request.ServletWebRequest;
 
 import com.example.Qatu.dto.PaginaResponseDTO;
 import com.example.Qatu.dto.ReporteResponseDTO;
+import com.example.Qatu.dto.UltimaUbicacionDTO;
 import com.example.Qatu.dto.VendedorMapaDTO;
 import com.example.Qatu.dto.VendedorResponseDTO;
 import com.example.Qatu.dto.ZonaOcupacionProjectionDTO;
@@ -456,6 +457,37 @@ class RepositoriosTest {
                 .orElseThrow().getId());
         assertEquals(2, ubicacionRepo.contarEnRadio(LAT, LNG, 100));
         assertEquals(0, ubicacionRepo.contarEnRadio(LAT + 1, LNG, 100));
+    }
+
+    @Test
+    @DisplayName("Sin señal: solo visibles y activos, con su última ubicación y su fecha")
+    void sinSenal() {
+        Vendedor perdido = activo(1);
+        ubicacion(perdido, LAT + 1, LNG, 90).setActivo(false);
+        Ubicacion ultima = ubicacion(perdido, LAT, LNG, 60);
+        ultima.setActivo(false);
+
+        // Quien se ocultó, quien fue suspendido y quien sigue enviando no aparecen
+        ubicacion(vendedor(2, comida, EstadoVendedor.ACTIVO, false), LAT, LNG, 60).setActivo(false);
+        ubicacion(vendedor(3, comida, EstadoVendedor.SUSPENDIDO, true), LAT, LNG, 60).setActivo(false);
+        Vendedor enVivo = activo(4);
+        ubicacion(enVivo, LAT, LNG, 60).setActivo(false);
+        ubicacion(enVivo, LAT, LNG, 0);
+        activo(5); // nunca envió su ubicación
+        LocalDateTime fecha = ultima.getTimestamp();
+        limpiar();
+
+        PaginaResponseDTO<UltimaUbicacionDTO> lista =
+                conConsultas(1, () -> administradorService().listarSinSenal(0, 100));
+
+        assertEquals(1, lista.getTotalElementos());
+        UltimaUbicacionDTO dto = lista.getContenido().get(0);
+        assertEquals("Vendedor 1", dto.getNombreNegocio());
+        assertEquals("COMIDA", dto.getCategoria());
+        assertEquals("CARRITO", dto.getMovilidad());
+        assertEquals(LAT, dto.getLat(), 1e-9);
+        assertEquals(LNG, dto.getLng(), 1e-9);
+        assertEquals(fecha.withNano(0), dto.getUltimaVez().withNano(0));
     }
 
     // ══ Congestión ════════════════════════════════════════════════════════════
