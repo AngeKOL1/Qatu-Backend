@@ -14,6 +14,7 @@ import com.example.Qatu.dto.VendedorRegisterDTO;
 import com.example.Qatu.dto.VendedorResponseDTO;
 import com.example.Qatu.exception.DuplicateResourceException;
 import com.example.Qatu.exception.ModelNotFoundException;
+import com.example.Qatu.mapper.UbicacionMapper;
 import com.example.Qatu.mapper.VendedorMapper;
 import com.example.Qatu.models.Categoria;
 import com.example.Qatu.models.Vendedor;
@@ -38,6 +39,7 @@ public class VendedorService extends GenericService<Vendedor, Integer> implement
     private final CategoriaRepo categoriaRepo;
     private final PasswordEncoder passwordEncoder;
     private final UbicacionRepo ubicacionRepo;
+    private final UbicacionMapper ubicacionMapper;
     private final IWebSoketSevice webSocketService;
 
     @Override
@@ -93,8 +95,12 @@ public class VendedorService extends GenericService<Vendedor, Integer> implement
         mapper.cambiarVisible(vendedor, visible);
         Vendedor actualizado = repo.save(vendedor);
 
-        // Retira el pin del mapa en cuanto se oculta
-        if (!visible) {
+        // El pin aparece o se retira del mapa al momento, sin esperar a que se mueva
+        if (visible) {
+            ubicacionRepo.findFirstByVendedorIdAndActivoTrueOrderByTimestampDesc(vendedorId)
+                    .ifPresent(u -> webSocketService.emitirUbicacionActualizada(
+                            ubicacionMapper.toEvento(actualizado, u)));
+        } else {
             webSocketService.emitirVendedorInactivo(vendedorId);
         }
 

@@ -25,6 +25,7 @@ import com.example.Qatu.dto.ZonaOcupacionProjectionDTO;
 import com.example.Qatu.models.UmbralHeatmap;
 import com.example.Qatu.models.Vendedor;
 import com.example.Qatu.models.enums.EstadoVendedor;
+import com.example.Qatu.models.enums.Movilidad;
 import com.example.Qatu.repository.UbicacionRepo;
 import com.example.Qatu.repository.VendedorRepo;
 import com.example.Qatu.repository.ZonaRepo;
@@ -99,11 +100,12 @@ class UbicacionPrivacidadTest {
     @DisplayName("Un vendedor visible emite su ubicación y la congestión")
     void visible() {
         vendedor.setVisible(true);
+        vendedor.setTipoMovilidad(Movilidad.FIJO);
 
         service.actualizarUbicacion(1, new UbicacionRequestDTO(-7.16, -78.5));
 
         verify(webSocketService).emitirUbicacionActualizada(
-                argThat(e -> e.getVendedorId() == 1 && e.getLat() == -7.16 && e.getLng() == -78.5));
+                argThat(e -> e.getVendedorId() == 1 && "FIJO".equals(e.getMovilidad()) && e.getLat() == -7.16 && e.getLng() == -78.5));
         verify(webSocketService).emitirCongestion(any());
         verify(webSocketService, never()).emitirVendedorInactivo(any());
     }

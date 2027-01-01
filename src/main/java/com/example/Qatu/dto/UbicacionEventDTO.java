@@ -18,6 +18,7 @@ public class UbicacionEventDTO {
     private Integer vendedorId;
     private String nombreNegocio;
     private String categoria;
+    private String movilidad;
     private Double lat;
     private Double lng;
     private Boolean visible;

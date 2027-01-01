@@ -8,7 +8,6 @@ import org.springframework.stereotype.Service;
 
 import com.example.Qatu.config.HeatmapConfig;
 import com.example.Qatu.dto.CongestionEventDTO;
-import com.example.Qatu.dto.UbicacionEventDTO;
 import com.example.Qatu.dto.UbicacionRequestDTO;
 import com.example.Qatu.dto.UbicacionResponseDTO;
 import com.example.Qatu.dto.ZonaOcupacionProjectionDTO;
@@ -76,7 +75,7 @@ public class UbicacionService extends GenericService<Ubicacion, Integer>
                 // 5. Emitir por WebSocket sin revelar la posición de vendedores ocultos.
                 // El evento de congestión también lleva las coordenadas exactas.
                 if (Boolean.TRUE.equals(vendedor.getVisible())) {
-                        emitirUbicacion(vendedor, guardada, dto);
+                        webSocketService.emitirUbicacionActualizada(mapper.toEvento(vendedor, guardada));
                         emitirNivelCongestion(dto.getLat(), dto.getLng(), vendedoresDespues);
                 } else {
                         // Sin coordenadas: el mapa retira el pin
@@ -94,25 +93,6 @@ public class UbicacionService extends GenericService<Ubicacion, Integer>
                                 .lng(dto.getLng())
                                 .timestamp(guardada.getTimestamp())
                                 .build();
-        }
-
-        // ── Emitir la nueva posición por WebSocket ────────────────────────────────
-        private void emitirUbicacion(
-                        Vendedor vendedor, Ubicacion ubicacion, UbicacionRequestDTO dto) {
-                UbicacionEventDTO evento = UbicacionEventDTO.builder()
-                                .evento("UBICACION_ACTUALIZADA")
-                                .vendedorId(vendedor.getId())
-                                .nombreNegocio(vendedor.getNombre())
-                                .categoria(vendedor.getCategoria() != null
-                                                ? vendedor.getCategoria().getNombre()
-                                                : null)
-                                .lat(dto.getLat())
-                                .lng(dto.getLng())
-                                .visible(vendedor.getVisible())
-                                .timestamp(ubicacion.getTimestamp())
-                                .build();
-
-                webSocketService.emitirUbicacionActualizada(evento);
         }
 
         // ── Lógica de congestión mejorada ─────────────────────────────────────────

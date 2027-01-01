@@ -46,7 +46,7 @@ class VendedorPrivacidadTest {
     @BeforeEach
     void setUp() {
         service = new VendedorService(Mappers.getMapper(VendedorMapper.class),
-                repo, categoriaRepo, passwordEncoder, ubicacionRepo, webSocketService);
+                repo, categoriaRepo, passwordEncoder, ubicacionRepo, null, webSocketService);
 
         vendedor = new Vendedor();
         vendedor.setId(1);
