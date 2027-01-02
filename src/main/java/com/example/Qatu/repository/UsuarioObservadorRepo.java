@@ -1,5 +1,6 @@
 package com.example.Qatu.repository;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 import org.springframework.transaction.annotation.Transactional;
@@ -37,4 +38,14 @@ public interface UsuarioObservadorRepo extends GenericRepo<UsuarioObservador, In
     boolean existsByDni(String dni);
 
     boolean existsByTelefono(String telefono);
+
+    // ── Verificación del DNI ──────────────────────────────────────────────────
+
+    // Comprueba otra vez el DNI: solo se marca la cuenta que tiene el que confirmó RENIEC
+    @Transactional
+    @Modifying
+    @Query(value = "UPDATE usuarios_observadores SET dni_verificado_en = :ahora WHERE id = :id AND dni = :dni",
+            nativeQuery = true)
+    int marcarDniVerificado(@Param("id") Integer id, @Param("dni") String dni,
+            @Param("ahora") LocalDateTime ahora);
 }

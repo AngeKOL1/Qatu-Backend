@@ -1,6 +1,7 @@
 package com.example.Qatu.models;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import com.example.Qatu.models.enums.EstadoObservador;
 import jakarta.persistence.Column;
@@ -47,6 +48,10 @@ public class UsuarioObservador {
     private LocalDate fechaRegistro;
     @Column(nullable = true)
     private LocalDate fechaUltimaActividad;
+
+    // Cuándo confirmó RENIEC el DNI. Solo lo cambia VerificacionDniService
+    @Column(insertable = false, updatable = false)
+    private LocalDateTime dniVerificadoEn;
 
     @PrePersist
     public void prePersist() {

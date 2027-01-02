@@ -26,4 +26,6 @@ public class VendedorResponseDTO {
     private String fotoPerfilUrl;
     private String nombreCategoria;
     private LocalDateTime createdAt; 
+    // Cuándo confirmó RENIEC su DNI; null si no lo verificó
+    private LocalDateTime dniVerificadoEn;
 }

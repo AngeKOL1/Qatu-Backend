@@ -14,6 +14,7 @@ public interface UsuarioObservadorMapper {
     @Mapping(target = "fechaRegistro", ignore = true)
     @Mapping(target = "fechaUltimaActividad", ignore = true)
     @Mapping(target = "estado", ignore = true)
+    @Mapping(target = "dniVerificadoEn", ignore = true)
     @Mapping(target = "password", source = "passwordCifrada")
     UsuarioObservador toRegister(UsuarioObservadorRegisterDTO dto, String passwordCifrada);
 

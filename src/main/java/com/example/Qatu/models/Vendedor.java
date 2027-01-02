@@ -80,6 +80,10 @@ public class Vendedor {
     @Column(insertable = false, updatable = false)
     private LocalDateTime avisoZonaSalida;
 
+    // Cuándo confirmó RENIEC el DNI. Solo lo cambia VerificacionDniService
+    @Column(insertable = false, updatable = false)
+    private LocalDateTime dniVerificadoEn;
+
 
     @ToString.Exclude
     @ManyToOne(fetch = FetchType.LAZY)
