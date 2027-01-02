@@ -21,6 +21,24 @@ En Docker Desktop (Windows o Mac) funciona para probar, pero todos los usuarios 
 Si delante de Caddy hay otro proxy (Cloudflare o el balanceador del proveedor), hay que indicarlo en
 `trusted_proxies` del `Caddyfile`. Si no, el límite de intentos verá la IP de ese proxy y no la de cada usuario.
 
+## Verificación del DNI
+
+El usuario puede confirmar su DNI con el DNI digital de RENIEC: la app abre Perú Pass, la persona acepta compartir
+su número y el backend comprueba que es el de su cuenta. Es gratis para quien verifica y no usa clave.
+No puede ser obligatoria: RENIEC prohíbe exigir el DNI digital como único medio. Quien no lo tenga sigue con la
+revisión de un administrador. RENIEC da cerca de un minuto para responder; después hay que iniciar otra.
+
+Empieza apagada. Para activarla:
+
+1. Escribe a `identidaddigital@reniec.gob.pe`. Confirma que puedes usar `verify.inji-reniec.com` con usuarios reales
+   (su portal se presenta como centro de pruebas) y pide el valor exacto del campo `iss` del DNI digital.
+2. Pon ese valor en `QATU_DNI_DIGITAL_EMISOR` en el `.env` y reinicia el backend.
+3. Prueba con tu propio DNI digital. Si sale `NO_VALIDA`, el registro del backend dice el motivo; si es
+   "emisor distinto", muestra el que llegó. No lo copies sin confirmarlo con RENIEC: su servicio acepta la firma de
+   cualquier emisor, y este valor es lo que impide usar un DNI falso.
+
+La tabla `verificaciones_dni` es el registro que RENIEC exige conservar a quien verifica. No guarda el DNI recibido.
+
 ## Cambios en la base
 
 Cada cambio de tablas es un archivo nuevo en `src/main/resources/db/migration`, por ejemplo `V3__descripcion.sql`.

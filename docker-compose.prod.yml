@@ -41,6 +41,9 @@ services:
       QATU_CORREO_USUARIO: ${QATU_CORREO_USUARIO:-}
       QATU_CORREO_CLAVE: ${QATU_CORREO_CLAVE:-}
       QATU_CORREO_REMITENTE: ${QATU_CORREO_REMITENTE:-}
+      QATU_DNI_DIGITAL_EMISOR: ${QATU_DNI_DIGITAL_EMISOR:-}
+      QATU_DNI_DIGITAL_URL: ${QATU_DNI_DIGITAL_URL:-https://verify.inji-reniec.com/v1/verify}
+      QATU_DNI_DIGITAL_CLIENTE: ${QATU_DNI_DIGITAL_CLIENTE:-did:web:verify.inji-reniec.com:v1:verify}
       QATU_CORS_ORIGENES: https://${DOMINIO}
       # Solo se cree la IP que informa Caddy
       QATU_PROXY: 172\.30\.90\.2
@@ -50,7 +53,7 @@ services:
       - ./secretos/qatu-app-firebase-adminsdk-fbsvc-8e06dd4949.json:/run/secrets/firebase.json:ro
     networks:
       - interna
-      - salida        # para enviar notificaciones con Firebase
+      - salida        # para enviar notificaciones con Firebase y consultar a RENIEC
     depends_on:
       qatu-db:
         condition: service_healthy
