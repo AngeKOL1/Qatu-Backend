@@ -32,4 +32,8 @@ public class LimiteIntentosConfig {
     // Códigos equivocados desde una IP. Cada código admite además 5 intentos
     private int codigoPorIp = 30;
     private Duration ventanaCodigo = Duration.ofMinutes(15);
+
+    // Verificaciones de DNI que puede iniciar una cuenta
+    private int verificacionDniPorCuenta = 10;
+    private Duration ventanaVerificacionDni = Duration.ofHours(1);
 }

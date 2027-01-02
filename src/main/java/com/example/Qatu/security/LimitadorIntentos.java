@@ -76,6 +76,11 @@ public class LimitadorIntentos {
         descontar("codigo:" + ip);
     }
 
+    public void iniciarVerificacionDni(String rol, Integer cuentaId) {
+        contar("dni:" + rol + ":" + cuentaId,
+                config.getVerificacionDniPorCuenta(), config.getVentanaVerificacionDni());
+    }
+
     @Scheduled(fixedDelay = 300000)
     public void borrarVencidos() {
         Instant ahora = reloj.instant();

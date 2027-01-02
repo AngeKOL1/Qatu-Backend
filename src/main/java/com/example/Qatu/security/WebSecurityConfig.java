@@ -134,6 +134,9 @@ public class WebSecurityConfig {
                 //Observadores
                 .requestMatchers("/api/observadores/mi-perfil").hasAuthority("USUARIO_OBSERVADOR")
 
+                // Verificación opcional del DNI con RENIEC
+                .requestMatchers("/api/verificacion-dni/**").hasAnyAuthority("VENDEDOR", "USUARIO_OBSERVADOR")
+
                 // ── Todo lo demás requiere autenticación ─────────────────
                 .anyRequest().authenticated()
             )
