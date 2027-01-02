@@ -142,4 +142,14 @@ public interface VendedorRepo extends GenericRepo<Vendedor, Integer> {
     @Query(value = "UPDATE vendedores SET fcm_token = NULL WHERE id <> :id AND fcm_token = :token",
             nativeQuery = true)
     void quitarFcmTokenDeOtros(@Param("id") Integer id, @Param("token") String token);
+
+    // ── Verificación del DNI ──────────────────────────────────────────────────
+
+    // Comprueba otra vez el DNI: solo se marca la cuenta que tiene el que confirmó RENIEC
+    @Transactional
+    @Modifying
+    @Query(value = "UPDATE vendedores SET dni_verificado_en = :ahora WHERE id = :id AND dni = :dni",
+            nativeQuery = true)
+    int marcarDniVerificado(@Param("id") Integer id, @Param("dni") String dni,
+            @Param("ahora") LocalDateTime ahora);
 }

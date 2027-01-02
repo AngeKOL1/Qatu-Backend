@@ -41,6 +41,7 @@ public interface VendedorMapper {
     @Mapping(target = "fcmToken", ignore = true)
     @Mapping(target = "avisoZonaId", ignore = true)
     @Mapping(target = "avisoZonaSalida", ignore = true)
+    @Mapping(target = "dniVerificadoEn", ignore = true)
     Vendedor toVendedor(VendedorRegisterDTO dto, Categoria categoria, String passwordCifrada);
 
     @BeanMapping(ignoreByDefault = true)
