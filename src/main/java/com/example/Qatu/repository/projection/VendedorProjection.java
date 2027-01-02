@@ -20,4 +20,5 @@ public interface VendedorProjection {
     String getFotoPerfilUrl();
     String getNombreCategoria();
     LocalDateTime getCreatedAt();
+    LocalDateTime getDniVerificadoEn();
 }

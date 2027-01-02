@@ -173,7 +173,8 @@ class RepositoriosTest {
                 "Consultas: " + SqlCapturado.SQL.size() + " " + SqlCapturado.SQL);
         for (String sql : SqlCapturado.SQL) {
             for (String columna : List.of("password", "dni", "fcm_token", "geometria")) {
-                assertFalse(sql.contains(columna), columna + " en: " + sql);
+                // dni_verificado_en es solo una fecha: no muestra el DNI
+                assertFalse(sql.replace("dni_verificado_en", "").contains(columna), columna + " en: " + sql);
             }
         }
         return resultado;

@@ -25,7 +25,8 @@ public interface VendedorRepo extends GenericRepo<Vendedor, Integer> {
                    v.tipoMovilidad AS tipoMovilidad, v.estado AS estado,
                    v.visible AS visible, v.horarioInicio AS horarioInicio,
                    v.horarioFin AS horarioFin, v.fotoPerfilUrl AS fotoPerfilUrl,
-                   c.nombre AS nombreCategoria, v.createdAt AS createdAt
+                   c.nombre AS nombreCategoria, v.createdAt AS createdAt,
+                   v.dniVerificadoEn AS dniVerificadoEn
             FROM Vendedor v JOIN v.categoria c
             """;
 
